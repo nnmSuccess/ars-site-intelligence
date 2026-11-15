@@ -1,4 +1,4 @@
-# ARS Site Intelligence · Version 0.2
+# ARS Site Intelligence · Version 0.2.1
 
 An executable vehicle monitoring product for ARS Developers. Version 0 replaces the event-history, dashboard and review portion of a monitoring workflow using simulated camera events. It does **not** yet replace a live camera monitoring service.
 
@@ -23,12 +23,12 @@ Open **http://127.0.0.1:4317/camera** after starting the server, or use **Camera
 
 1. Click **Start laptop camera** and allow camera access yourself in the browser. No microphone is requested. Select another webcam if needed.
 2. Hold a printed test plate (download **Print test plate**) or a stationary plate in good light in front of the webcam. Drag a tight rectangle around its characters, excluding state names and slogans.
-3. Click **Capture & read plate**. The first read initializes the self-hosted OCR engine/model and can take several seconds. Review the captured crop, raw text and score; correct the plate if needed.
+3. Click **Read live** for repeated readings, then **Pause live reading** to review the latest frame. Or click **Capture one camera frame** for a single reading. The first read initializes the self-hosted OCR engine/model and can take several seconds. Review the captured crop, raw text and score; correct the plate if needed.
 4. Choose Entry or Exit yourself, check the review box, and **Save reviewed test event**. Open event history. The record and any unknown alert persist in SQLite locally or D1 on the hosted Site. CSV includes source, raw OCR, original candidate and correction flag.
 5. Use **Record 30s security clip** to test video from this same camera. Download the clip locally. This does not create a server video archive or a remote monitoring stream.
 6. **Stop** releases the webcam. Leaving Camera lab or hiding the tab also stops the webcam. Captured OCR can still be reviewed.
 
-Without a camera, use **Load synthetic sample** then Capture & read, or open a local JPEG/PNG/WebP plate photo. Synthetic sample events are `sample-poc` and simulated; real webcam/photo tests are `webcam-poc` / `image-poc`. Both are test sources, not physical site-camera integration. The `source=poc` filter includes webcam/photo records; simulated includes synthetic samples and seeded events.
+Without a camera, use **Load synthetic ARS204 sample** then Read synthetic sample, or open a local JPEG/PNG/WebP plate photo. Synthetic sample events are `sample-poc` and simulated; real webcam/photo tests are `webcam-poc` / `image-poc`. Both are test sources, not physical site-camera integration. The `source=poc` filter includes webcam/photo records; simulated includes synthetic samples and seeded events.
 
 This is **guided plate-region OCR**, using a general English OCR model, with mandatory human review. It does not detect plates across a wide scene, infer direction, track vehicles, run unattended or establish outdoor/night recognition accuracy. OCR score is not a calibrated accuracy measurement. No paid OCR service is required. Pixels and local clips stay in the browser; saving transmits only reviewed text and metadata to this app. Test provenance is client-reported, not cryptographically verified evidence. Crops disappear on reload; retained image evidence is a future feature.
 
@@ -117,3 +117,15 @@ The app currently has no physical camera adapter, RTSP-to-browser bridge, contin
 The complete source, schema migrations, tests and vendored OCR assets can be handed to partners as a source ZIP; exclude `.git`, `node_modules`, `.pnpm-store`, `data`, `.env`, backups and build artifacts. Keep the `licenses/` files and THIRD-PARTY-NOTICES.md. The private Site does not automatically grant partners access; a source package lets them run their own local instance.
 
 To run all tests or refresh vendored assets, install Node 24.2+ and pnpm 11.25.0, then `pnpm install --frozen-lockfile`. Run `node scripts/build.mjs` and `node --test test/*.test.mjs`. `node scripts/vendor-ocr.mjs` refreshes pinned open-source browser assets over the network and regenerates the SHA-256 manifest; it is not needed for ordinary app startup. The browser and Node OCR engines are third-party open-source components; this app has no paid recognition API dependency.
+
+## Version 0.2.1: live source and capture fix
+
+Live camera reading is now explicit: Start laptop camera → Read live. It processes a fresh frame, then schedules the next read 2.5 seconds after completion. Pause to review/save; there is no automatic saving. Each result shows its source and capture time. Expand Full frame used for this reading to inspect the exact source image or download it as a local PNG. These frames are not uploaded or persisted by the app; this chat has no automatic access to the webcam. Attach a downloaded frame to the chat if you want the assistant to visually inspect it.
+
+Fixed a source-state defect: after loading a sample, a failed attempt to start the webcam could leave the sample selected. Starting the camera now discards sample input before requesting media. A failed camera has no selected input and cannot run OCR. Delayed photo decoding or OCR results cannot replace a later source. A live read requires an active, playing video track and a fresh video frame; unavailable or stalled video reports an error without falling back to a sample or old plate.
+
+Synthetic samples are under Optional sample / photo tests, with explicit source-specific read labels. The recognition output is never taken from the vehicle register or a previous result. A blank read clears the old plate. The synthetic ARS204 asset is intentionally fixed test content; it is only read when explicitly selected.
+
+OCR now permits hyphens: the result display preserves a recognized hyphen/space where it matches the candidate, while stored plate keys still normalize separators (ARS-5678 → ARS5678). This is a character configuration improvement, not a guarantee of accuracy on a real webcam. Low-score output is marked Uncertain.
+
+Verification: 32 automated checks pass, including six source/async/live-loop regression checks and actual OCR on four generated plate crops, one of which is ARS-5678. The source/async checks run the shipped module against controlled DOM/media boundaries, not a physical browser camera. User-device webcam capture and visual QA remain a hands-on acceptance step.

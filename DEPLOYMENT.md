@@ -74,3 +74,5 @@ Use `/camera` on HTTPS or loopback localhost; HTTP on a LAN IP cannot normally r
 The English `.gz` file is a gzip data asset consumed by Tesseract; serve its bytes without adding `Content-Encoding: gzip`. The OCR core `.wasm.js` files embed their WASM bytes and both SIMD and non-SIMD LSTM versions are included. Browser model caching uses Tesseract's IndexedDB cache; event storage remains server-side.
 
 Keep `0000_initial` unchanged for existing installations. `0001_camera_poc` adds nullable audit fields, a constant provenance default and an index. Legacy events retain their source meaning using `is_simulated`; the migration does not rewrite historical records. Redeploys and source ZIPs contain no local records or clips.
+
+Version 0.2.1 adds live-reading/source-state fixes without a database schema change. Refresh an already-open /camera tab after deployment. The full-frame download is generated locally from the same frozen canvas used for cropping/OCR; it is not a new image-upload endpoint. The local privacy boundary remains unchanged.
