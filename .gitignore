@@ -8,3 +8,6 @@ dist/
 .sites*
 .openai/runtime/
 .openai/execution-profile.json
+
+.pnpm-store/
+*.traineddata

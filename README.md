@@ -1,10 +1,10 @@
-# ARS Site Intelligence · Version 0
+# ARS Site Intelligence · Version 0.2
 
 An executable vehicle monitoring product for ARS Developers. Version 0 replaces the event-history, dashboard and review portion of a monitoring workflow using simulated camera events. It does **not** yet replace a live camera monitoring service.
 
 ## Run locally
 
-Requires Node.js 24.2 or later. There are no third-party runtime dependencies and no install step.
+Requires Node.js 24.2 or later. The local server uses Node built-ins. Browser OCR assets are included in the source package, so running the app needs no package installation. OCR uses Tesseract.js; see THIRD-PARTY-NOTICES.md.
 
 ```powershell
 cd "C:\Users\nvnmy\Documents\Codex\2026-11-15\i-want-you-to-act-as\outputs\ars-site-intelligence"
@@ -16,6 +16,23 @@ You can also double-click `Start-ARS.cmd` from this folder. Open **http://127.0.
 The local server binds only to loopback. It is an authenticated-user desktop demo boundary, not a server for exposing directly to the Internet. Stop with Ctrl+C. Local data persists at `data/ars.sqlite`; restarting the process preserves events, registrations and reviews.
 
 Optional settings: `PORT` (default `4317`), `DB_PATH` (default `data/ars.sqlite`), `INGEST_API_KEY`. An ignored `.env` file is supported, but setting secrets in the process environment avoids writing them to disk.
+
+## Laptop camera POC — start here
+
+Open **http://127.0.0.1:4317/camera** after starting the server, or use **Camera lab** on the private hosted Site. Open in a full current desktop browser if an embedded preview blocks camera access.
+
+1. Click **Start laptop camera** and allow camera access yourself in the browser. No microphone is requested. Select another webcam if needed.
+2. Hold a printed test plate (download **Print test plate**) or a stationary plate in good light in front of the webcam. Drag a tight rectangle around its characters, excluding state names and slogans.
+3. Click **Capture & read plate**. The first read initializes the self-hosted OCR engine/model and can take several seconds. Review the captured crop, raw text and score; correct the plate if needed.
+4. Choose Entry or Exit yourself, check the review box, and **Save reviewed test event**. Open event history. The record and any unknown alert persist in SQLite locally or D1 on the hosted Site. CSV includes source, raw OCR, original candidate and correction flag.
+5. Use **Record 30s security clip** to test video from this same camera. Download the clip locally. This does not create a server video archive or a remote monitoring stream.
+6. **Stop** releases the webcam. Leaving Camera lab or hiding the tab also stops the webcam. Captured OCR can still be reviewed.
+
+Without a camera, use **Load synthetic sample** then Capture & read, or open a local JPEG/PNG/WebP plate photo. Synthetic sample events are `sample-poc` and simulated; real webcam/photo tests are `webcam-poc` / `image-poc`. Both are test sources, not physical site-camera integration. The `source=poc` filter includes webcam/photo records; simulated includes synthetic samples and seeded events.
+
+This is **guided plate-region OCR**, using a general English OCR model, with mandatory human review. It does not detect plates across a wide scene, infer direction, track vehicles, run unattended or establish outdoor/night recognition accuracy. OCR score is not a calibrated accuracy measurement. No paid OCR service is required. Pixels and local clips stay in the browser; saving transmits only reviewed text and metadata to this app. Test provenance is client-reported, not cryptographically verified evidence. Crops disappear on reload; retained image evidence is a future feature.
+
+Browser access requires HTTPS or loopback localhost. Camera denied/busy/missing errors show recovery guidance. Camera access, actual webcam quality, browser WASM compatibility and clip recording require a hands-on check on the user's device; automated OCR checks use generated images, not this laptop's camera.
 
 ## Three-minute demonstration for Prasad
 
@@ -67,7 +84,7 @@ In hosted operation `INGEST_API_KEY` is a managed secret. A private Site also re
 
 ```powershell
 node scripts/build.mjs
-node --test test/api.test.mjs
+node --test test/*.test.mjs
 node scripts/backup.mjs
 ```
 
@@ -81,14 +98,22 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for the exact Sites publishing workflow and t
 
 ## Hardware boundary
 
-Planned inventory: one Linovision GO SOLO LPR and two Reolink TrackMix LTE Plus 2 cameras. Purchases and connections have not been confirmed. No physical camera, LTE delivery, RTSP/video stream, snapshot, OCR model, camera health check or external alert notification has been integrated. Event direction is supplied by the mock adapter and is not inferred from video. Unknown means absent from the register (or unreadable), not a security verdict.
+The revised design is **one fixed entrance camera**, used for plate reading and security context. No hardware is purchased or connected. See [ONE-CAMERA-DESIGN.md](ONE-CAMERA-DESIGN.md) for the proposed AXIS P1487-LE + License Plate Verifier pilot, network/power approach, verified vendor capabilities and remaining adapter work. This supersedes the former Linovision plus two Reolink inventory; those are not required for this pilot.
+
+The app currently has no physical camera adapter, RTSP-to-browser bridge, continuous site video recording, camera heartbeat or external alert delivery. The existing ingest endpoint remains an ARS-normalized contract. No vendor payload compatibility is claimed. Unknown means absent from the register (or unreadable), not a security verdict.
 
 ## Next three engineering priorities
 
-1. **Validate and implement the physical LPR adapter.** Capture actual authenticated Linovision HTTP requests; verify stable identifiers, timestamp/timezone, plate format, direction detection, confidence and retry semantics. Replay sanitized fixtures through a gateway before a field pilot. Verify LTE reachability rather than assuming inbound camera connectivity.
-2. **Harden operations for real site data.** Add operator/admin roles, actor-aware audit logs, retention, automated backups and a tested restore, rate limits, delivery retry/queue monitoring and offline-camera alerts. Confirm privacy/access needs before using real plates or images.
-3. **Run a measured field pilot.** Compare recorded events with a manual ground truth; measure misses, duplicates and unreadable plates, tune alerts and test outages. Add Reolink video/snapshot context only after supported access is verified. Revisit Angular / ASP.NET Core / PostgreSQL when deployment, concurrency or integration requirements justify the migration.
+1. **Measure the laptop POC.** Test printed plates, stationary real plates and phone photos across distance/light/angle. Record exact match, corrections and failures against ground truth. Add a plate detector and dedicated ALPR model/service if guided general OCR is inadequate.
+2. **Commission one physical camera and its adapter.** Borrow/demo the proposed model before purchase. Validate day/night plates and usable security context simultaneously. Capture actual vendor payloads; implement normalized IDs, direction, correction/final events, an offline outbox and retries. Add local recording and an authenticated video bridge when remote video is needed.
+3. **Harden operations for site use.** Add actor-aware roles/audit, retention, tested backups/restore, gateway rate limits and offline alerts. Test cellular outages and power autonomy at the actual mounting point before expanding.
 
 ## Source map
 
 `public/`: responsive UI. `lib/app.mjs`: shared API/domain logic. `lib/sqlite.mjs`: local D1-compatible adapter. `server.mjs`: loopback host. `drizzle/`: immutable hosted schema migration. `scripts/build.mjs`: dependency-free Worker build. `test/`: automated checks.
+
+## Develop and redistribute
+
+The complete source, schema migrations, tests and vendored OCR assets can be handed to partners as a source ZIP; exclude `.git`, `node_modules`, `.pnpm-store`, `data`, `.env`, backups and build artifacts. Keep the `licenses/` files and THIRD-PARTY-NOTICES.md. The private Site does not automatically grant partners access; a source package lets them run their own local instance.
+
+To run all tests or refresh vendored assets, install Node 24.2+ and pnpm 11.25.0, then `pnpm install --frozen-lockfile`. Run `node scripts/build.mjs` and `node --test test/*.test.mjs`. `node scripts/vendor-ocr.mjs` refreshes pinned open-source browser assets over the network and regenerates the SHA-256 manifest; it is not needed for ordinary app startup. The browser and Node OCR engines are third-party open-source components; this app has no paid recognition API dependency.

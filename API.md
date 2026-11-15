@@ -61,6 +61,30 @@ Hosted dashboard APIs require the platform-supplied `oai-authenticated-user-id`.
 | POST `/api/alerts/:id/acknowledge` | Save idempotent unknown-alert review |
 | GET `/api/status` | Camera integration and ingest-configuration state |
 
-Shared query parameters: `q`, `from` (inclusive), `to` (exclusive), `direction=entry|exit`, `vehicle=known|unknown|Staff|Contractor|Delivery`, `source=simulated|external`, `alert=open|reviewed`. Event pagination: `page` starts at 1, `pageSize` defaults to 12 and has maximum 100. Summaries and exports cover **all** matching rows, not just a page. Search treats SQL wildcards literally. CSV includes `is_simulated` (1=test, 0=external/unverified) and `is_unknown`; it preserves event IDs and UTC timestamps.
+Shared query parameters: `q`, `from` (inclusive), `to` (exclusive), `direction=entry|exit`, `vehicle=known|unknown|Staff|Contractor|Delivery`, `source=simulated|external|poc`, `alert=open|reviewed`. Event pagination: `page` starts at 1, `pageSize` defaults to 12 and has maximum 100. Summaries and exports cover **all** matching rows, not just a page. Search treats SQL wildcards literally. CSV includes `is_simulated` (1=synthetic/simulated; 0 also includes webcam/photo tests, so inspect `source_kind`) and `is_unknown`; it preserves event IDs and UTC timestamps.
 
 Unknown classifications and vehicle names/categories are snapshots at ingest. Registering a plate later does not rewrite historical events. Acknowledgement records a timestamp; actor attribution and full audit history are a production priority.
+
+## Reviewed browser OCR events
+
+`POST /api/poc/events` uses the dashboard identity, matching Origin and `X-ARS-Request: dashboard`; it is not a camera webhook. Example:
+
+```json
+{
+  "eventId": "poc-9e01a1d5-2703-4018-b893-27fd6c5c44e3",
+  "source": "webcam",
+  "plate": "ARS204",
+  "recognizedPlate": "ARS204",
+  "ocrText": "ARS204\n",
+  "confidence": 0.91,
+  "direction": "entry",
+  "occurredAt": "2026-11-15T14:30:00Z",
+  "reviewed": true
+}
+```
+
+`source` is webcam/image/sample, mapped server-side to laptop-webcam/image-test/sample-plate and webcam-poc/image-poc/sample-poc. Sample sets `is_simulated=1`. Webcam/image set it to 0 but remain explicitly POC sources. `recognizedPlate` may be null when OCR found no candidate. `ocrText` is required, maximum 500 characters. `plate` must be nonempty and reviewed. Direction is operator-selected; confidence is OCR score / 100, not calibrated accuracy.
+
+201 inserts; an identical ID/content retry returns 200/duplicate. Changed content, OCR text or candidate with a reused event ID returns 409. A frozen payload and stable capture ID make a save retry safe. `plate_edited=1` records a changed candidate or manual entry after no candidate. These fields record the client's assertions; there is no server-side pixel verification.
+
+Summary adds `poc` (webcam/photo count). `source=poc` selects webcam/photo tests; simulated includes the synthetic sample; external excludes all POC kinds. CSV adds `source_kind`, `recognized_plate`, `ocr_text` and `plate_edited`. Legacy sources use `is_simulated` as before. External ingest cannot submit POC camera IDs or set trusted POC provenance.
