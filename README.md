@@ -1,4 +1,4 @@
-# ARS Site Intelligence · Version 0.2.1
+# ARS Site Intelligence · Version 0.3.0
 
 An executable vehicle monitoring product for ARS Developers. Version 0 replaces the event-history, dashboard and review portion of a monitoring workflow using simulated camera events. It does **not** yet replace a live camera monitoring service.
 
@@ -22,7 +22,7 @@ Optional settings: `PORT` (default `4317`), `DB_PATH` (default `data/ars.sqlite`
 Open **http://127.0.0.1:4317/camera** after starting the server, or use **Camera lab** on the private hosted Site. Open in a full current desktop browser if an embedded preview blocks camera access.
 
 1. Click **Start laptop camera** and allow camera access yourself in the browser. No microphone is requested. Select another webcam if needed.
-2. Hold a printed test plate (download **Print test plate**) or a stationary plate in good light in front of the webcam. Drag a tight rectangle around its characters, excluding state names and slogans.
+2. Hold a printed test plate (download **Print test plate**) or a stationary plate in good light in front of the webcam. Keep all characters inside the selected region. The reader automatically isolates the large text row and corrects moderate tilt.
 3. Click **Read live** for repeated readings, then **Pause live reading** to review the latest frame. Or click **Capture one camera frame** for a single reading. The first read initializes the self-hosted OCR engine/model and can take several seconds. Review the captured crop, raw text and score; correct the plate if needed.
 4. Choose Entry or Exit yourself, check the review box, and **Save reviewed test event**. Open event history. The record and any unknown alert persist in SQLite locally or D1 on the hosted Site. CSV includes source, raw OCR, original candidate and correction flag.
 5. Use **Record 30s security clip** to test video from this same camera. Download the clip locally. This does not create a server video archive or a remote monitoring stream.
@@ -129,3 +129,11 @@ Synthetic samples are under Optional sample / photo tests, with explicit source-
 OCR now permits hyphens: the result display preserves a recognized hyphen/space where it matches the candidate, while stored plate keys still normalize separators (ARS-5678 → ARS5678). This is a character configuration improvement, not a guarantee of accuracy on a real webcam. Low-score output is marked Uncertain.
 
 Verification: 32 automated checks pass, including six source/async/live-loop regression checks and actual OCR on four generated plate crops, one of which is ARS-5678. The source/async checks run the shipped module against controlled DOM/media boundaries, not a physical browser camera. User-device webcam capture and visual QA remain a hands-on acceptance step.
+
+## Version 0.3.0: screenshot-backed OCR fix
+
+The supplied failing screenshot clearly contains handwritten ARS-5678, but single-line OCR misread the tilted image and TEXAS header. See OCR-FIX.md for the reproduction and results. The live reader now processes pixels through text-row detection, deskew, grayscale/threshold/enlarged variants and a bounded set of up to seven OCR passes. It selects a supported reading without querying registrations or using a target plate. This still runs in the browser with the existing self-hosted engine and model.
+
+The large result displays a plate only when sufficiently supported. Weak, incomplete or conflicting readings show No reliable reading / review needed; raw output and possible candidates remain available for manual review. How this frame was read shows the corrected input image, estimated tilt and individual passes. The full original captured frame remains available separately. A hidden/stopped camera cancels remaining passes.
+
+The corrected paper-only screenshot and its lower-contrast variant both read ARS-5678. Two different generated plates also read correctly. A difficult rotated CON482 scene remains ambiguous and is explicitly treated as needing review. These are bounded regression results, not a promise of general handwriting or field ALPR accuracy. Handwritten paper, motion blur, clipped characters, glare and extreme perspective can still fail; operator review remains mandatory. No physical camera integration or paid OCR service was added.

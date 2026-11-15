@@ -14,7 +14,7 @@ function lab(){
   addEventListener(name,fn){(this.handlers[name]??=[]).push(fn);}
   removeAttribute(name){this[name]='';}
   replaceChildren(){}getBoundingClientRect(){return {left:0,top:0,width:1000,height:560};}setPointerCapture(){}
-  getContext(){return {clearRect:()=>{this._pixels='';},fillRect(){},drawImage:input=>{this._pixels=input._pixels;}};}
+  getContext(){return {getImageData:()=>({_pixels:this._pixels}),clearRect:()=>{this._pixels='';},fillRect(){},drawImage:input=>{this._pixels=input._pixels;}};}
   toDataURL(){return 'data:image/png;base64,test';}async decode(){}async play(){this.paused=false;}
   requestVideoFrameCallback(fn){queueMicrotask(()=>{this.currentTime+=.04;fn();});return 1;}cancelVideoFrameCallback(){}
  }
@@ -25,8 +25,8 @@ function lab(){
  const worker={async setParameters(){},async recognize(canvas){recognized.push(canvas._pixels);return {data:{text:canvas._pixels,confidence:92}};},async terminate(){}};
  const Tesseract={createWorker:async()=>worker};
  const document={querySelector:s=>node(s.slice(1)),addEventListener(){},dispatchEvent(){},hidden:false};
- const sandbox={document,navigator:{mediaDevices:media},window:{Tesseract,addEventListener(){}},Tesseract,plateCandidates,console,crypto,URL,Blob,CustomEvent:class{},Option:class{},location:{origin:'https://ars.test'},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),fetch:async(...args)=>{posts.push(args);throw new Error('Unexpected save');}};
- vm.runInNewContext(readFileSync('public/camera.mjs','utf8').replace(/^import[^\n]+\n/,''),sandbox);
+ const sandbox={document,navigator:{mediaDevices:media},window:{Tesseract,addEventListener(){}},Tesseract,plateCandidates,readPlatePixels:async(worker,image)=>{const {data}=await worker.recognize(image);const candidate=plateCandidates(data.text)[0]||'';return {candidate,text:data.text,confidence:data.confidence,accepted:!!candidate&&data.confidence>=60,alternatives:[],attempts:[{variant:'test media boundary',text:data.text,confidence:data.confidence}],angleDegrees:0,regionFound:false};},console,crypto,URL,Blob,CustomEvent:class{},Option:class{},location:{origin:'https://ars.test'},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),fetch:async(...args)=>{posts.push(args);throw new Error('Unexpected save');}};
+ vm.runInNewContext(readFileSync('public/camera.mjs','utf8').replace(/^import[^\n]+\n/gm,''),sandbox);
  const click=async(id,event={})=>{for(const fn of node(id).handlers.click||[])await fn(event);await flush();};
  async function flush(){await new Promise(setImmediate);await new Promise(setImmediate);}
  return {node,media,worker,recognized,posts,stream,track,timers,click,flush,async tick(ms){const pending=[...timers].find(([,t])=>t.ms===ms);assert.ok(pending,'Expected scheduled timer '+ms);timers.delete(pending[0]);pending[1].fn();await flush();}};
@@ -59,4 +59,8 @@ test('an OCR result finishing after camera stop cannot restore a stale plate',as
 test('paused or stalled video produces no OCR instead of returning sample or last text',async()=>{
  const l=lab();await l.click('camera-start');l.node('camera-video').paused=true;await l.click('camera-read');assert.equal(l.recognized.length,0);assert.equal(l.node('camera-reading').textContent,'Unable to read this frame');
  l.node('camera-video').paused=false;l.node('camera-video').requestVideoFrameCallback=()=>1;const pending=l.click('camera-read');await l.flush();await l.tick(1800);await pending;assert.equal(l.recognized.length,0);assert.match(l.node('camera-message').textContent,/No fresh camera frame/);
+});
+
+test('weak OCR is shown as needing review rather than a claimed plate reading',async()=>{
+ const l=lab();await l.click('camera-start');l.worker.recognize=async()=>({data:{text:'WRONG123',confidence:15}});await l.click('camera-read');assert.equal(l.node('camera-reading').textContent,'No reliable reading · review needed');assert.match(l.node('ocr-candidates').textContent,/Possible OCR: WRONG123/);assert.equal(l.posts.length,0);
 });
