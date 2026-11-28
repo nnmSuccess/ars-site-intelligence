@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0c1820" />
+  <meta name="description" content="ARS Site Intelligence — construction site vehicle monitoring prototype." />
+  <title>ARS Site Intelligence | Construction Monitoring</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">A</div><div><strong>ARS</strong><span>SITE INTELLIGENCE</span></div></div>
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="nav" aria-label="Sections">
+        <button class="nav-link is-active" data-view="overview"><span class="nav-icon">▦</span><span>Overview</span></button>
+        <button class="nav-link" data-view="vehicles"><span class="nav-icon">▤</span><span>Vehicle log</span></button>
+        <button class="nav-link" data-view="alerts"><span class="nav-icon">♢</span><span>Alerts</span><span id="nav-alert-count" class="nav-counter">0</span></button>
+      </nav>
+      <div class="sidebar-section-label site-label">MONITORED SITE</div>
+      <div class="site-option"><span class="status-circle"></span><span><strong>ARS Crossings</strong><small>Texas · Pilot site</small></span><span class="site-caret">⌄</span></div>
+      <div class="sidebar-bottom"><div class="side-info"><span class="pulse-dot"></span><span>Prototype · No live cameras</span></div><div class="sidebar-note">Camera integration is not enabled. All data is simulated and stored in this browser only.</div></div>
+    </aside>
+    <main class="main">
+      <div class="topbar"><div class="breadcrumb">Workspace <span>/</span> ARS Crossings <span>/</span> <b id="crumb-view">Overview</b></div><div class="topbar-actions"><span class="demo-pill"><span class="demo-dot"></span> DEMO MODE</span><button id="reset-btn" class="icon-button" title="Reset sample data" aria-label="Reset sample data">↻</button><span class="avatar" aria-label="ARS workspace">ARS</span></div></div>
+      <div class="content">
+        <section class="page-heading"><div><div class="eyebrow">CONSTRUCTION SITE OPERATIONS</div><h1 id="page-title">Site overview</h1><p id="page-subtitle">A clear picture of who is coming and going at ARS Crossings.</p></div><div class="heading-actions"><button id="export-btn" class="button button-outline"><span aria-hidden="true">⇩</span> Export CSV</button><button id="add-btn" class="button button-primary"><span class="plus">＋</span> Add demo event</button></div></section>
+        <div class="notice" role="status"><span class="notice-icon">ⓘ</span><span><strong>Interactive demonstration.</strong> Events are fictional, not received from cameras. Edits are stored on this device, not shared with other users.</span></div>
+        <section class="stats" aria-label="Activity statistics">
+          <article class="stat"><div class="stat-top"><span>Vehicle events</span><span class="stat-symbol blue">▤</span></div><div class="stat-number" id="stat-total">0</div><div class="stat-detail">All recorded movements</div></article>
+          <article class="stat"><div class="stat-top"><span>Entries</span><span class="stat-symbol green">↘</span></div><div class="stat-number" id="stat-entries">0</div><div class="stat-detail"><span class="micro-bullet green-bullet"></span> Inbound traffic</div></article>
+          <article class="stat"><div class="stat-top"><span>Exits</span><span class="stat-symbol purple">↗</span></div><div class="stat-number" id="stat-exits">0</div><div class="stat-detail">Outbound traffic</div></article>
+          <article class="stat"><div class="stat-top"><span>Unknown vehicles</span><span class="stat-symbol orange">!</span></div><div class="stat-number" id="stat-unknown">0</div><div class="stat-detail"><span class="micro-bullet orange-bullet"></span> Needs review</div></article>
+        </section>
+        <div id="overview-extra" class="overview-grid">
+          <section class="panel activity-card"><div class="panel-heading"><div><h2>Activity overview</h2><p>Vehicle events across the last 7 days</p></div><span class="panel-meta">LAST 7 DAYS</span></div><div id="activity-chart" class="chart" aria-label="Vehicle events by day"></div><div class="chart-legend"><span class="legend-key"></span> Recorded events <span class="chart-caption">Demo data</span></div></section>
+          <section class="panel attention-card"><div class="panel-heading"><div><h2>Requires attention</h2><p>Recent unknown vehicle events</p></div><span id="attention-count" class="attention-count">0 alerts</span></div><div id="attention-list" class="attention-list"></div><button class="text-button" data-view="alerts">View all alerts <span>→</span></button></section>
+        </div>
+        <section class="panel records-panel" id="records-panel"><div class="panel-heading record-heading"><div><h2 id="table-heading">Recent vehicle activity</h2><p id="table-subheading">Search and review site traffic</p></div><div class="record-actions"><label class="search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="search-input" placeholder="Search plate, company..." aria-label="Search records" /></label><select id="direction-filter" aria-label="Filter by direction"><option value="all">All directions</option><option value="IN">Entries</option><option value="OUT">Exits</option></select><select id="status-filter" aria-label="Filter by classification"><option value="all">All vehicles</option><option value="unknown">Unknown</option><option value="known">Known</option></select></div></div><div class="table-container"><table><thead><tr><th>LICENSE PLATE</th><th>DATE & TIME</th><th>MOVEMENT</th><th>COMPANY</th><th>STATUS</th><th></th></tr></thead><tbody id="events-tbody"></tbody></table></div><div class="table-footer"><span id="records-count">0 events</span><span>ARS Crossings · Prototype</span></div></section>
+        <footer class="footer"><span>ARS Site Intelligence · Prototype v0.1</span><span>Built for ARS Developers · Demo data only</span></footer>
+      </div>
+    </main>
+  </div>
+  <dialog id="event-dialog" aria-labelledby="dialog-title"><form id="event-form"><div class="dialog-heading"><div><div class="eyebrow">SIMULATED CAMERA EVENT</div><h2 id="dialog-title">Add a vehicle event</h2><p>Creates a fictional record in this browser.</p></div><button type="button" class="dialog-close" id="dialog-close" aria-label="Close">×</button></div><div class="field"><label for="plate-field">License plate <span>*</span></label><input id="plate-field" name="plate" required maxlength="16" placeholder="TX ABC-1234" autocomplete="off" /></div><div class="field-grid"><div class="field"><label for="direction-field">Movement</label><select id="direction-field" name="direction"><option value="IN">Entry</option><option value="OUT">Exit</option></select></div><div class="field"><label for="company-field">Company</label><input id="company-field" name="company" maxlength="60" placeholder="Optional" /></div></div><label class="toggle-line"><input id="unknown-field" type="checkbox" name="unknown" /><span>Mark as unknown vehicle</span></label><div class="dialog-actions"><button type="button" id="cancel-btn" class="button button-outline">Cancel</button><button class="button button-primary" type="submit">Save event</button></div></form></dialog>
+  <dialog id="details-dialog" aria-labelledby="details-title"><div class="dialog-heading"><div><div class="eyebrow">VEHICLE EVENT DETAILS</div><h2 id="details-title">Event details</h2><p>Simulated event record</p></div><button type="button" class="dialog-close" id="details-close" aria-label="Close">×</button></div><dl class="detail-list" id="details-content"></dl><div class="dialog-actions"><button class="button button-primary" id="details-done" type="button">Done</button></div></dialog>
+</body>
+</html>
