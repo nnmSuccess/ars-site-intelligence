@@ -13,6 +13,8 @@ The maintained target is the existing Cloudflare Worker `ars-site-intelligence`,
 
 Migrations are additive. Existing event, registration, alert and deduplication data is preserved. Local SQLite uses a migration ledger; D1 uses Wrangler's ledger. Back up before any future destructive migration. `scripts/backup.mjs` is for local SQLite; D1 uses Cloudflare's account backup/restore facilities.
 
+Git-connected branch builds use `npx wrangler preview`. The `previews` block in `wrangler.jsonc` binds `DB` to the separate `ars-site-intelligence-preview` database. All branch previews share that staging database; they have no access to production records or users. Before deploying a schema change to previews, run `pnpm exec wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc`. Production migrations remain part of `pnpm deploy`. Do not copy production credentials or bootstrap secrets into previews. An empty preview database intentionally has no administrator until a separate staging account is configured.
+
 The app stores reviewed text and metadata, not source images or clips. OCR runs locally from same-origin assets. `Permissions-Policy` allows only this origin's camera and blocks microphones. CSP permits self-hosted WASM and workers. Every dashboard API requires a valid app session; unverified identity headers are ignored.
 
 No automatic demo seeding occurs in production. External camera ingest remains off until its separate key is configured. No physical site camera is claimed to be integrated. The build and regression checks use the same Worker entry point as production. The recovered `.openai/hosting.json` is provenance for the separate original Site; Wrangler is the deployment configuration for this target.
