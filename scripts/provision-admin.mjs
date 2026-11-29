@@ -2,7 +2,8 @@ import {spawnSync} from 'node:child_process';
 import readline from 'node:readline';
 // Credentials arrive on stdin and are never logged or written locally.
 console.log('Waiting for administrator configuration on stdin.');
-const lines=readline.createInterface({input:process.stdin});
+if(process.stdin.isTTY)process.stdin.setRawMode(true);
+const lines=readline.createInterface({input:process.stdin,terminal:false});
 for await(const line of lines){
   const {email,password}=JSON.parse(line);
   if(typeof email!=='string'||typeof password!=='string'||password.length<14)throw new Error('Invalid administrator configuration.');

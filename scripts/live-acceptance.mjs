@@ -1,6 +1,7 @@
 import {chromium} from '@playwright/test';
 import readline from 'node:readline';
-const lines=readline.createInterface({input:process.stdin});
+if(process.stdin.isTTY)process.stdin.setRawMode(true);
+const lines=readline.createInterface({input:process.stdin,terminal:false});
 const iterator=lines[Symbol.asyncIterator]();
 console.log('Waiting for live acceptance credentials on stdin.');
 const {email,password}=JSON.parse((await iterator.next()).value);
@@ -8,6 +9,8 @@ const base='https://ars-site-intelligence.nvnmysore.workers.dev';
 const browser=await chromium.launch({channel:'chrome',headless:false});
 const context=await browser.newContext({viewport:{width:1440,height:1100}});
 const page=await context.newPage();
+page.setDefaultTimeout(30000);
+page.setDefaultNavigationTimeout(45000);
 try{
   const health=await(await context.request.get(base+'/api/health')).json();
   if(health.version!=='0.4.0')throw new Error('Live version is not 0.4.0.');

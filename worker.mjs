@@ -8,7 +8,9 @@ export default {
       return handleApi(req, env);
     }
     if (!['GET','HEAD'].includes(req.method)) return new Response('Method not allowed', {status:405,headers:SECURITY});
-    if (url.pathname === '/camera') url.pathname = '/index.html';
+    // Fetch the root asset internally. /index.html triggers the asset service's
+    // canonical redirect to /, which would discard the camera deep link.
+    if (url.pathname === '/camera' || url.pathname === '/camera/') url.pathname = '/';
     const asset = await env.ASSETS.fetch(new Request(url, req));
     const response = new Response(asset.body, asset);
     for (const [key,value] of Object.entries(SECURITY)) response.headers.set(key,value);
