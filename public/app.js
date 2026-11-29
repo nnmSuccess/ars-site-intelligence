@@ -1,143 +1,142 @@
-/* ARS Site Intelligence — frontend-only, simulated-data prototype.
-   No real camera integration or shared backend is enabled. */
-(() => {
-  'use strict';
-  const STORE_KEY = 'ars-site-intelligence-v01-events';
-  const SITE = 'ARS Crossings';
-  const CAMERA_STORE_KEY = 'ars-site-intelligence-v04-captured-events';
-  const SAMPLE_VEHICLES = [
-    ['TX M58-3K2','IN','Lone Star Concrete',false,8],
-    ['TX B21-7H9','IN','Hill Country Supply',false,13],
-    ['TX V84-1R7','OUT','Lone Star Concrete',false,20],
-    ['TX J63-9P1','IN','',true,36],
-    ['TX D47-2N5','OUT','Austin Equipment Co.',false,52],
-    ['TX P91-6T4','IN','Bluebonnet Electric',false,68],
-    ['TX X18-5C3','OUT','',true,91],
-    ['TX H72-4F8','IN','Austin Equipment Co.',false,146],
-    ['TX G55-9W2','OUT','Hill Country Supply',false,278],
-    ['TX K29-1D6','IN','',true,410],
-    ['TX R88-7Y3','IN','Lone Star Concrete',false,590],
-    ['TX M58-3K2','OUT','Lone Star Concrete',false,901],
-    ['TX A14-9Q7','IN','Hill Country Supply',false,1212],
-    ['TX Z33-2P5','IN','',true,1973],
-    ['TX T61-8L4','OUT','Bluebonnet Electric',false,3125],
-    ['TX C23-8N6','IN','Hill Country Supply',false,6098]
-  ];
-  const $ = (id) => document.getElementById(id);
-  const formatDate = (date) => new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(date));
-  const formatTime = (date) => new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'}).format(new Date(date));
-  const shortDate = (date) => new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(new Date(date));
-  const safeText = (value) => String(value ?? '');
-  const node = (tag, className, text) => {const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=safeText(text);return el;};
-  const seedEvents = () => SAMPLE_VEHICLES.map((v,i) => ({id:`sample-${i+1}`,plate:v[0],direction:v[1],company:v[2],unknown:v[3],timestamp:new Date(Date.now()-v[4]*60000).toISOString(),site:SITE,source:'simulated'}));
-  const readEvents = () => {try{const raw=localStorage.getItem(STORE_KEY);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))return parsed.filter(x=>x&&typeof x.id==='string'&&typeof x.plate==='string');}}catch(e){console.warn('Could not load demo events',e);}const data=seedEvents();saveEvents(data);return data;};
-  const saveEvents = (data) => {try{localStorage.setItem(STORE_KEY,JSON.stringify(data));}catch(e){console.warn('Demo events not persisted',e);}};
-  const savedCameraEvents=()=>{try{const rows=JSON.parse(localStorage.getItem(CAMERA_STORE_KEY)||'[]');return Array.isArray(rows)?rows.filter(e=>e&&typeof e.id==='string'&&typeof e.plate==='string'):[];}catch{return [];}};
-  let capturedEvents=savedCameraEvents();
-  let events=[...readEvents(),...capturedEvents]; let view='overview'; let selectedEvent=null;
-  function sortedEvents(){return [...events].sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));}
-  function filteredEvents(){const q=$('search-input').value.toLowerCase().trim(),direction=$('direction-filter').value,status=$('status-filter').value;return sortedEvents().filter(e=>(!q||[e.plate,e.company,e.site].some(v=>safeText(v).toLowerCase().includes(q)))&&(direction==='all'||e.direction===direction)&&(status==='all'||(status==='unknown'?e.unknown:!e.unknown))&&(view!=='alerts'||e.unknown));}
-  function updateStats(){const total=events.length,entries=events.filter(e=>e.direction==='IN').length,exits=events.filter(e=>e.direction==='OUT').length,unknown=events.filter(e=>e.unknown).length; $('stat-total').textContent=total;$('stat-entries').textContent=entries;$('stat-exits').textContent=exits;$('stat-unknown').textContent=unknown;$('nav-alert-count').textContent=unknown;$('attention-count').textContent=`${unknown} alert${unknown===1?'':'s'}`;}
-  function updateChart(){const chart=$('activity-chart');chart.replaceChildren();const now=new Date();const days=Array.from({length:7},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(6-i));const next=new Date(d);next.setDate(d.getDate()+1);return {label:new Intl.DateTimeFormat('en-US',{weekday:'short'}).format(d),count:events.filter(e=>{const t=new Date(e.timestamp);return t>=d&&t<next;}).length};});const max=Math.max(1,...days.map(d=>d.count));days.forEach((d,i)=>{const col=node('div','bar-column');const height=Math.max(2,(d.count/max)*92);col.style.setProperty('--h',`${height}%`);const bar=node('div',`bar${i===6?' is-today':''}`);bar.style.height=`${height}%`;bar.title=`${d.label}: ${d.count} vehicle events`;col.append(bar,node('span','bar-day',d.label));if(d.count){const count=node('span','bar-count',d.count);count.style.bottom=`calc(${height}% + 5px)`;col.append(count);}chart.append(col);});}
-  function updateAlerts(){const list=$('attention-list');list.replaceChildren();const unknown=sortedEvents().filter(e=>e.unknown).slice(0,3);if(!unknown.length){list.append(node('div','empty','No unknown vehicle events'));return;}unknown.forEach(e=>{const item=node('div','attention-item'),icon=node('span','attention-icon','!'),body=node('div','attention-body'),title=node('div','attention-title'),plate=node('span','',e.plate),time=node('time','',formatTime(e.timestamp)),desc=node('p','',`${e.direction==='IN'?'Entry':'Exit'} · ${shortDate(e.timestamp)}`);title.append(plate,time);body.append(title,desc);item.append(icon,body);list.append(item);});}
-  function renderTable(){const tbody=$('events-tbody');tbody.replaceChildren();const data=filteredEvents();$('records-count').textContent=`Showing ${data.length} of ${events.length} events`;if(!data.length){const tr=node('tr');const td=node('td','empty','No matching events. Try another filter.');td.colSpan=6;tr.append(td);tbody.append(tr);return;}data.forEach(e=>{const tr=node('tr');const plateTd=node('td');plateTd.append(node('span','plate',e.plate),node('span','plate-sub',e.site));const dateTd=node('td','',formatDate(e.timestamp));const movementTd=node('td');const direction=node('span',`direction ${e.direction}`);direction.append(node('span','direction-icon',e.direction==='IN'?'↘':'↗'),node('span','',e.direction==='IN'?'Entry':'Exit'));movementTd.append(direction);const companyTd=node('td','',e.company||'Not identified');const statusTd=node('td'),tag=node('span',`tag ${e.unknown?'tag-unknown':'tag-known'}`,e.unknown?'Unknown':'Recognized');statusTd.append(tag);const actionTd=node('td'),button=node('button','view-btn','View details →');button.type='button';button.addEventListener('click',()=>showDetails(e.id));actionTd.append(button);tr.append(plateTd,dateTd,movementTd,companyTd,statusTd,actionTd);tbody.append(tr);});}
-  function render(){updateStats();updateChart();updateAlerts();renderTable();}
-  function setView(next){view=next;document.querySelectorAll('[data-view]').forEach(b=>{if(b.classList.contains('nav-link'))b.classList.toggle('is-active',b.dataset.view===next);});const titles={camera:['License plate camera capture','Use your laptop webcam to capture, recognize and review a real plate.'],overview:['Site overview','A clear picture of who is coming and going at ARS Crossings.'],vehicles:['Vehicle log','Search the full history of simulated vehicle movements.'],alerts:['Unknown vehicle alerts','Review vehicles requiring identification or follow-up.']};$('page-title').textContent=titles[next][0];$('page-subtitle').textContent=titles[next][1];$('crumb-view').textContent=next==='camera'?'Camera capture':next==='vehicles'?'Vehicle log':next==='alerts'?'Alerts':'Overview';$('overview-extra').hidden=next!=='overview';$('camera-panel').hidden=next!=='camera';document.querySelector('.stats').hidden=next==='camera';$('records-panel').hidden=next==='camera';if(next!=='camera')stopCamera();$('table-heading').textContent=next==='alerts'?'Unknown vehicle events':next==='vehicles'?'All vehicle activity':'Recent vehicle activity';$('table-subheading').textContent=next==='alerts'?'All unrecognized vehicles in the demo dataset':'Search and review site traffic';if(next==='alerts'){$('status-filter').value='unknown';}else $('status-filter').value='all';renderTable();}
-  function showDetails(id){selectedEvent=events.find(e=>e.id===id);if(!selectedEvent)return;const fields=[['License plate',selectedEvent.plate],['Site',selectedEvent.site],['Movement',selectedEvent.direction==='IN'?'Entry':'Exit'],['Timestamp',formatDate(selectedEvent.timestamp)],['Company',selectedEvent.company||'Not identified'],['Classification',selectedEvent.unknown?'Unknown':'Recognized'],['Source',selectedEvent.source==='webcam-reviewed'?'Laptop webcam — human reviewed':'Simulated demo event'],['Event ID',selectedEvent.id]];const dl=$('details-content');dl.replaceChildren();fields.forEach(([label,value])=>{const item=node('div');item.append(node('dt','',label),node('dd','',value));dl.append(item);});$('details-dialog').showModal();}
-  function csvValue(input){const original=safeText(input);const s=/^[=+\-@\t\r]/.test(original)?`'${original}`:original;return /[",\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
-  function exportCSV(){const headers=['Event ID','Site','License Plate','Timestamp (ISO)','Direction','Company','Classification','Source'];const rows=filteredEvents().map(e=>[e.id,e.site,e.plate,e.timestamp,e.direction,e.company,e.unknown?'Unknown':'Recognized',e.source].map(csvValue).join(','));const csv=[headers.join(','),...rows].join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`ars-vehicle-events-${new Date().toISOString().slice(0,10)}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-  function addEvent(form){const plate=safeText(form.get('plate')).toUpperCase().replace(/\s+/g,' ').trim();if(!plate||plate.length>16)return;const company=safeText(form.get('company')).trim().slice(0,60);const unknown=form.get('unknown')==='on'||company==='';events.unshift({id:`demo-${(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)}`,plate,direction:form.get('direction')==='OUT'?'OUT':'IN',company:unknown?'':company,unknown,timestamp:new Date().toISOString(),site:SITE,source:'simulated'});saveEvents(events.filter(e=>e.source==='simulated'));render();$('event-dialog').close();$('event-form').reset();}
-  // Webcam capture: getUserMedia -> canvas snapshot -> OCR -> human review -> browser-local event.
-  let cameraStream=null, ocrWorker=null, ocrLoading=null, captureData=null, captureBusy=false;
-  function cameraStatus(message){$('camera-status').textContent=message;}
-  function stopCamera(){
-    if(cameraStream){for(const track of cameraStream.getTracks())track.stop();cameraStream=null;}
-    const video=$('camera-video');if(video){video.pause();video.srcObject=null;}
-    $('camera-start').disabled=false;$('camera-stop').disabled=true;$('camera-capture').disabled=true;
-    $('camera-placeholder').hidden=!$('camera-snapshot').hidden;
-    $('camera-target').hidden=true;
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const icons={grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',history:'<path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7m2-5v6l4 2"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',car:'<path d="m5 7 2-4h10l2 4 2 3v8H3v-8l2-3Zm0 0h14M3 12h18M6 16h2m8 0h2M5 18v3m14-3v3"/>',camera:'<rect x="2" y="5" width="15" height="14" rx="3"/><path d="m17 10 5-3v10l-5-3"/><circle cx="9.5" cy="12" r="3"/>',building:'<path d="M4 21V5h10v16M14 10h6v11M2 21h20M7 8h4m-4 4h4m-4 4h4m6-3h1m-1 4h1"/>',entry:'<path d="M16 3H5v16h11M21 12H9m4-4-4 4 4 4"/>',exit:'<path d="M12 3H3v18h9M8 12h13m-4-4 4 4-4 4"/>',shield:'<path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5l8-3Zm0 5v6m0 4h.01"/>',activity:'<path d="M2 12h4l3-8 6 16 3-8h4"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',plus:'<path d="M12 4v16M4 12h16"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',reset:'<path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/>',flask:'<path d="M9 3h6m-5 0v7L4 20q0 1 2 1h12q2 0 2-1l-6-10V3M8 14h8"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>'};
+function icon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]||icons.car}</svg>`;}
+function hydrateIcons(root=document){root.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));}
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=new Intl.NumberFormat();
+const dateFmt=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}),timeFmt=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const dayFmt=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
+const state={page:'overview',number:1,pageSize:12,total:0,events:[],vehicles:[],alerts:[],generation:0,busy:false,ready:false};
+const pageMeta={camera:['Camera lab','From frame to event','Test plate reading and security video with your laptop camera.'],overview:['Overview','Vehicle intelligence','A clearer view of every arrival and departure.'],events:['Event history','Every movement, recorded','Search the durable history of site vehicle events.'],alerts:['Unknown alerts','A closer look at the unknown','Review unregistered vehicles and unreadable license plates.'],vehicles:['Vehicle register','Know who’s coming through','Manage the vehicles recognized by your site.'],devices:['Cameras & API','Connected by design','A practical foundation for your future camera integration.']};
+async function api(path,options={}){
+  const response=await fetch(path,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),'X-ARS-Request':'dashboard',...options.headers}});
+  const data=await response.json();if(response.status===401){state.ready=false;document.dispatchEvent(new CustomEvent('ars:sign-in-required'));}if(!response.ok)throw new Error(data.error||`Request failed (${response.status}).`);return data;
+}
+let toastTimer;
+function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,6000);}
+function localDay(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
+function query(){
+  const p=new URLSearchParams(), range=$('#date-range').value, now=new Date();
+  if(range==='custom'){
+    const from=$('#date-from').value,to=$('#date-to').value;
+    if(!from||!to)throw new Error('Choose both dates for the custom date range.');
+    if(from>to)throw new Error('Start date must be on or before the end date.');
+    p.set('from',new Date(from+'T00:00:00').toISOString());const end=new Date(to+'T00:00:00');end.setDate(end.getDate()+1);p.set('to',end.toISOString());
+  }else if(range!=='all'){
+    const from=new Date(now);from.setHours(0,0,0,0);if(range!=='today')from.setDate(from.getDate()-Number(range)+1);
+    const to=new Date(now);to.setHours(0,0,0,0);to.setDate(to.getDate()+1);p.set('from',from.toISOString());p.set('to',to.toISOString());
   }
-  async function startCamera(){
-    if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){cameraStatus('Camera access requires HTTPS or localhost, and a supported browser.');return;}
-    $('camera-start').disabled=true;cameraStatus('Requesting permission to use your laptop camera…');
-    try{
-      cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});
-      const video=$('camera-video');video.srcObject=cameraStream;await video.play();
-      $('camera-snapshot').hidden=true;$('camera-placeholder').hidden=true;$('camera-target').hidden=false;
-      $('camera-stop').disabled=false;$('camera-capture').disabled=false;
-      cameraStatus('Camera ready. Hold the plate clearly in frame, then capture.');
-    }catch(err){stopCamera();cameraStatus(err?.name==='NotAllowedError'?'Camera permission denied. Allow camera access in browser settings and retry.':`Could not start camera: ${err?.message||'Device unavailable'}`);}
-  }
-  function loadOCR(){
-    if(window.Tesseract)return Promise.resolve(window.Tesseract);
-    if(ocrLoading)return ocrLoading;
-    ocrLoading=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.async=true;
-      script.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR library did not initialize'));
-      script.onerror=()=>reject(new Error('OCR library could not download. Check internet access or retry.'));
-      document.head.append(script);
-    }).catch(e=>{ocrLoading=null;throw e;});return ocrLoading;
-  }
-  function recognizedPlate(text){
-    const lines=String(text||'').toUpperCase().split(/[\n\r]+/).map(s=>s.replace(/[^A-Z0-9 -]/g,' ').replace(/\s+/g,' ').trim());
-    const candidates=lines.flatMap(line=>[line,...line.split(/\s{2,}/)]).map(s=>s.replace(/\s+/g,'').replace(/[^A-Z0-9]/g,''))
-      .filter(s=>s.length>=4&&s.length<=10&&/[0-9]/.test(s)&&/[A-Z]/.test(s));
-    return candidates.sort((a,b)=>Math.abs(a.length-7)-Math.abs(b.length-7))[0]||'';
-  }
-  async function capturePlate(){
-    if(captureBusy||!cameraStream)return;
-    const video=$('camera-video');if(!video.videoWidth||!video.videoHeight){cameraStatus('Waiting for camera frames. Try again.');return;}
-    captureBusy=true;$('camera-capture').disabled=true;$('camera-review').hidden=true;
-    const canvas=$('camera-canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;
-    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(video,0,0,canvas.width,canvas.height);
-    captureData=canvas.toDataURL('image/jpeg',.9);
-    $('camera-snapshot').src=captureData;$('camera-snapshot').hidden=false;$('camera-target').hidden=true;
-    stopCamera();
-    cameraStatus('Analyzing captured image for plate characters…');
-    try{
-      const Tesseract=await loadOCR();
-      if(!ocrWorker)ocrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')cameraStatus(`Reading plate… ${Math.round((m.progress||0)*100)}%`);}});
-      await ocrWorker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',preserve_interword_spaces:'1'});
-      // Use the same central guide shown in the webcam preview, then retry the whole frame.
-      const crop=document.createElement('canvas');crop.width=1400;crop.height=480;
-      const cropCtx=crop.getContext('2d',{willReadFrequently:true});
-      cropCtx.drawImage(canvas,Math.round(canvas.width*.17),Math.round(canvas.height*.27),Math.round(canvas.width*.66),Math.round(canvas.height*.46),0,0,crop.width,crop.height);
-      const focused=await ocrWorker.recognize(crop);
-      let plate=recognizedPlate(focused?.data?.text);
-      if(!plate){const whole=await ocrWorker.recognize(canvas);plate=recognizedPlate(whole?.data?.text);}
-      $('camera-plate').value=plate;
-      $('camera-ocr-note').textContent=plate?`Suggested ${plate}. Confirm every character before saving.`:'No reliable plate candidate found. You can correct the result manually or retry with better lighting.';
-      cameraStatus(plate?'Recognition complete. Please verify the plate before saving.':'Recognition uncertain. Review the image and enter the plate manually or retry.');
-    }catch(e){
-      $('camera-plate').value='';$('camera-ocr-note').textContent='OCR unavailable. You can type the plate from the captured image or retry after the library downloads.';
-      cameraStatus(e?.message||'Recognition failed. Manual review is available.');
-    }finally{$('camera-review').hidden=false;captureBusy=false;}
-  }
-  function saveCapturedPlate(){
-    if(!captureData){cameraStatus('Capture an image before saving.');return;}
-    const plate=safeText($('camera-plate').value).toUpperCase().replace(/[^A-Z0-9 -]/g,'').replace(/\s+/g,' ').trim();
-    if(plate.length<4||plate.length>16){cameraStatus('Review the captured image and enter a plate with 4–16 characters.');$('camera-plate').focus();return;}
-    const company=safeText($('camera-company').value).trim().slice(0,60);
-    const item={id:`webcam-${crypto.randomUUID?crypto.randomUUID():Date.now()}`,plate,direction:$('camera-direction').value==='OUT'?'OUT':'IN',company,unknown:!company,timestamp:new Date().toISOString(),site:SITE,source:'webcam-reviewed'};
-    capturedEvents.unshift(item);events.unshift(item);
-    try{localStorage.setItem(CAMERA_STORE_KEY,JSON.stringify(capturedEvents));}catch(e){cameraStatus('Could not save to browser storage. Check available space and try again.');capturedEvents.shift();events.shift();return;}
-    captureData=null;$('camera-review').hidden=true;$('camera-snapshot').hidden=true;$('camera-placeholder').hidden=false;$('camera-plate').value='';
-    cameraStatus(`Saved reviewed plate ${plate} on this device. Camera image was not stored.`);
-    render();
-  }
-  $('camera-start').addEventListener('click',startCamera);
-  $('camera-stop').addEventListener('click',()=>{stopCamera();cameraStatus('Camera stopped.');});
-  $('camera-capture').addEventListener('click',capturePlate);
-  $('camera-save').addEventListener('click',saveCapturedPlate);
-  window.addEventListener('pagehide',stopCamera);
-  document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>setView(el.dataset.view)));
-  $('search-input').addEventListener('input',renderTable);$('direction-filter').addEventListener('change',renderTable);$('status-filter').addEventListener('change',renderTable);
-  $('add-btn').addEventListener('click',()=>{$('event-dialog').showModal();$('plate-field').focus();});
-  $('dialog-close').addEventListener('click',()=>$('event-dialog').close());$('cancel-btn').addEventListener('click',()=>$('event-dialog').close());
-  $('event-form').addEventListener('submit',(event)=>{event.preventDefault();if(event.target.reportValidity())addEvent(new FormData(event.target));});
-  $('details-close').addEventListener('click',()=>$('details-dialog').close());$('details-done').addEventListener('click',()=>$('details-dialog').close());
-  $('export-btn').addEventListener('click',exportCSV);
-  $('reset-btn').addEventListener('click',()=>{if(confirm('Reset all local demo events and captured plate records on this device?')){capturedEvents=[];try{localStorage.removeItem(CAMERA_STORE_KEY);}catch{}events=seedEvents();saveEvents(events);$('search-input').value='';$('direction-filter').value='all';setView('overview');render();}});
-  if(window.location?.pathname?.replace(/\/$/,'')==='/camera')setView('camera');
-  else render();
-})();
+  for(const [param,id]of [['q','search'],['vehicle','vehicle-filter'],['direction','event-filter'],['source','source-filter']])if($('#'+id).value)p.set(param,$('#'+id).value.trim());
+  if(state.page==='alerts'){p.set('vehicle','unknown');if($('#alert-filter').value)p.set('alert',$('#alert-filter').value);}
+  return p;
+}
+function setPage(page){
+  if(!pageMeta[page])return;state.page=page;state.number=1;
+  $$('.nav-item').forEach(el=>{el.classList.toggle('active',el.dataset.page===page);if(el.dataset.page===page)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
+  const [label,title,description]=pageMeta[page];$('#breadcrumb-current').textContent=label;$('#page-title').innerHTML=esc(title)+'<span class="title-dot">.</span>';$('#page-description').textContent=description;
+  $('#monitoring-view').hidden=['vehicles','devices','camera'].includes(page);$('#camera-view').hidden=page!=='camera';document.dispatchEvent(new CustomEvent('ars:page',{detail:page}));$('#vehicles-view').hidden=page!=='vehicles';$('#devices-view').hidden=page!=='devices';$('#overview-panels').hidden=page!=='overview';$('#alert-filter-row').hidden=page!=='alerts';
+  $('#events-title').textContent=page==='alerts'?'Unknown vehicle event history':'Vehicle event history';$('#events-subtitle').textContent=page==='alerts'?'Review and acknowledge alerts. Classifications are preserved.':'Search, filter and inspect every movement.';
+  $('#export-button').hidden=['vehicles','devices','camera'].includes(page);$('#sidebar').classList.remove('open');
+  if(page==='vehicles')loadVehicles().catch(e=>toast(e.message));else if(page==='devices')loadDevices().catch(e=>toast(e.message));
+  refresh();
+}
+function sourceLabel(e){return ({'webcam-poc':'WEBCAM · TEST','image-poc':'PHOTO · TEST','sample-poc':'SAMPLE · SIMULATED'})[e.source_kind]||(e.is_simulated?'SIMULATED':'EXTERNAL · UNVERIFIED');}
+function plateMarkup(e){return `<div class="plate-cell"><span class="vehicle-icon">${icon('car')}</span><div><strong class="plate-value">${esc(e.plate||'UNREADABLE')}</strong><span class="vehicle-sub">${esc(e.vehicle_name||'Unregistered vehicle')}</span></div></div>`;}
+function renderEvents(data){
+  state.events=data.events;state.total=data.total;
+  $('#events-body').innerHTML=data.events.length?data.events.map(e=>`<tr><td>${plateMarkup(e)}</td><td><span class="badge ${e.direction==='entry'?'entry-badge':'exit-badge'}">${e.direction==='entry'?'↙ Entry':'↗ Exit'}</span></td><td><div class="cell-date">${esc(dateFmt.format(new Date(e.occurred_at)))}</div><div class="cell-time">${esc(timeFmt.format(new Date(e.occurred_at)))}</div></td><td><span class="badge ${e.is_unknown?'unknown-badge':'known-badge'}">${e.is_unknown?'● Unknown':esc(e.category)}</span>${state.page==='alerts'?`<div class="cell-time">${e.acknowledged_at?'Reviewed':'Needs review'}</div>`:''}</td><td><span class="badge ${e.is_simulated?'simulated':'external'}">${sourceLabel(e)}</span></td><td><button class="event-arrow" data-detail="${esc(e.id)}" aria-label="View event ${esc(e.plate||'unreadable plate')}">↗</button></td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">No events match these filters.<p>Try another plate, date range or event type.</p></td></tr>';
+  const start=data.total?(data.page-1)*data.pageSize+1:0,end=Math.min(data.page*data.pageSize,data.total);
+  $('#results-count').textContent=`Showing ${fmt.format(start)}–${fmt.format(end)} of ${fmt.format(data.total)} events`;
+  $('#page-indicator').textContent=`Page ${data.page} of ${Math.max(1,Math.ceil(data.total/data.pageSize))}`;
+  $('#previous-page').disabled=data.page<=1;$('#next-page').disabled=end>=data.total;
+}
+function renderSummary(s,p){
+  for(const key of ['entries','exits','unknown','total'])$('#metric-'+key).textContent=fmt.format(s[key]);
+  $('#unknown-detail').textContent=`${s.unknownPlates} distinct unknown plates · ${s.unreadable} unreadable`;
+  $('#unique-detail').textContent=`${fmt.format(s.uniqueVehicles)} distinct readable plates`;
+  $('#simulated-detail').textContent=`${fmt.format(s.simulated)} simulated · ${fmt.format(s.poc||0)} POC · ${fmt.format(s.total-s.simulated-(s.poc||0))} external`;
+  const range=$('#date-range');$('#chart-range').textContent=range.options[range.selectedIndex].text.toUpperCase();
+  renderChart(s.activity,p);
+  $('#activity-insight').textContent=s.total?`${fmt.format(s.entries)} arrivals and ${fmt.format(s.exits)} departures in the selected period.`:'No activity in the selected period.';
+}
+function renderChart(rows,p){
+  let from=p.get('from')?new Date(p.get('from')):(rows.length?new Date(rows[0].hour):new Date());
+  let to=p.get('to')?new Date(new Date(p.get('to')).getTime()-1):(rows.length?new Date(rows.at(-1).hour):new Date());
+  from.setHours(0,0,0,0);to.setHours(0,0,0,0);
+  const days=Math.max(1,Math.round((to-from)/86400000)+1),groupSize=Math.ceil(days/14),groups=[];
+  for(let i=0;i<days;i+=groupSize){const d=new Date(from);d.setDate(from.getDate()+i);const end=new Date(d);end.setDate(d.getDate()+groupSize);groups.push({date:d,end,entries:0,exits:0});}
+  for(const row of rows){const t=new Date(row.hour);const group=groups.find(g=>t>=g.date&&t<g.end);if(group){group.entries+=row.entries;group.exits+=row.exits;}}
+  const max=Math.max(4,...groups.flatMap(g=>[g.entries,g.exits])),ceiling=Math.ceil(max/4)*4;
+  const width=640,height=188,left=30,right=13,top=12,bottom=33,plot=height-top-bottom,step=(width-left-right)/groups.length,bw=Math.min(18,step*.23);
+  let content='';
+  for(let i=0;i<=4;i++){const y=top+plot-i*plot/4;content+=`<line x1="${left}" y1="${y}" x2="${width-right}" y2="${y}" stroke="#edf0e6" stroke-dasharray="3 4"/><text x="${left-9}" y="${y+3}" text-anchor="end" fill="#a0aa92" font-size="8">${ceiling*i/4}</text>`;}
+  groups.forEach((g,i)=>{const x=left+step*(i+.5),label=dayFmt.format(g.date);for(const [key,offset,color]of [['entries',-bw-2,'#7d9257'],['exits',2,'#d7e2c4']]){const h=g[key]/ceiling*plot;content+=`<rect x="${x+offset}" y="${top+plot-h}" width="${bw}" height="${h}" rx="3" fill="${color}"><title>${esc(label)}${groupSize>1?' (grouped)':''}: ${g[key]} ${key}</title></rect>`;}content+=`<text x="${x}" y="${height-13}" text-anchor="middle" fill="#97a28b" font-size="8">${esc(label)}</text>`;});
+  $('#activity-chart').innerHTML=`<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="presentation">${content}</svg>`;
+  $('#activity-chart').setAttribute('aria-label',groups.map(g=>`${dayFmt.format(g.date)}: ${g.entries} entries, ${g.exits} exits`).join('; '));
+  $('.chart-unit').textContent=groupSize===1?'Events / day':`Events / ${groupSize} days`;
+}
+function renderAlerts(data,total){
+  state.alerts=data.events;$('#alert-count').textContent=total;$('#open-alert-number').textContent=total;$('.notification-dot').hidden=total===0;
+  $('#alert-preview').innerHTML=data.events.length?data.events.map(e=>`<button class="alert-item" data-detail="${esc(e.id)}"><span class="alert-car">${icon('car')}</span><span class="alert-info"><strong>${esc(e.plate||'UNREADABLE')}</strong><small>${e.plate?'Unregistered vehicle':'Plate could not be read'} · ${sourceLabel(e)}</small></span><span class="alert-time">${esc(dayFmt.format(new Date(e.occurred_at)))}<br>${esc(new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'}).format(new Date(e.occurred_at)))}</span></button>`).join(''):'<div class="empty-state">All caught up.<p>No open unknown-vehicle alerts.</p></div>';
+}
+async function refresh(){
+  if(!state.ready)return;let p;try{p=query();}catch(e){$('#error-banner').textContent=e.message;$('#error-banner').hidden=false;return;}
+  const generation=++state.generation;p.set('page',state.number);p.set('pageSize',state.pageSize);
+  try{
+    const [events,summary,alerts]=await Promise.all([api('/api/events?'+p),api('/api/summary?'+p),api('/api/events?alert=open&pageSize=3')]);
+    if(generation!==state.generation)return;
+    renderEvents(events);renderSummary(summary,p);renderAlerts(alerts,alerts.total);
+    $('#error-banner').hidden=true;$('#sync-label').textContent='Dashboard synced to durable storage';$('#sync-dot').style.background='';$('#last-updated').textContent='Updated '+timeFmt.format(new Date())+' · refreshes every 5s';
+  }catch(e){if(generation!==state.generation)return;$('#error-banner').textContent=e.message+' Displayed data may be stale.';$('#error-banner').hidden=false;$('#sync-label').textContent='Connection interrupted';$('#sync-dot').style.background='#c17c4b';}
+}
+async function loadVehicles(){
+  state.vehicles=await api('/api/vehicles');
+  $('#vehicles-body').innerHTML=state.vehicles.map(v=>`<tr><td><strong class="plate-value">${esc(v.plate)}</strong></td><td>${esc(v.name)}</td><td><span class="badge known-badge">${esc(v.category)}</span></td><td>${esc(dateFmt.format(new Date(v.created_at)))}</td></tr>`).join('')||'<tr><td colspan="4" class="empty-state">No registered vehicles.</td></tr>';
+  $('#sim-known').innerHTML=state.vehicles.map(v=>`<option value="${esc(v.plate)}">${esc(v.plate)} · ${esc(v.name)}</option>`).join('');
+}
+async function loadDevices(){
+  const s=await api('/api/status');
+  $('#device-cards').innerHTML=s.cameras.map((c,i)=>`<article class="card device-card"><div class="device-visual">${icon('camera')}</div><h3>${esc(c.name)}</h3><p>${i===0?'One view for gate security and plate reading · field pilot required':'Guided plate-region OCR + local video clip test'}</p><span class="badge ${i===0?'unknown-badge':'simulated'}">${esc(c.status)}</span></article>`).join('');
+  $('#ingest-status').textContent=s.ingestConfigured?'Bearer authentication configured. Payload validation and duplicate protection are active.':'Ingest disabled until INGEST_API_KEY is configured on the server. Simulation still works.';
+}
+function showDetail(id){
+  const e=[...state.events,...state.alerts].find(e=>e.id===id);if(!e)return;
+  const detail=[['Movement',e.direction==='entry'?'Entry':'Exit'],['Classification',e.is_unknown?'Unknown':e.category],['Event time',dateFmt.format(new Date(e.occurred_at))+' '+timeFmt.format(new Date(e.occurred_at))],['Received',dateFmt.format(new Date(e.received_at))+' '+timeFmt.format(new Date(e.received_at))],['Camera',e.camera_id],['Reported score',Math.round(e.confidence*100)+'%'+(e.is_simulated?' · simulated':' · unverified')],['Review status',e.is_unknown?(e.acknowledged_at?'Reviewed '+timeFmt.format(new Date(e.acknowledged_at)):'Needs review'):'No unknown alert'],['Source',sourceLabel(e)],['Raw OCR',e.ocr_text??'Not available'],['Original OCR candidate',e.recognized_plate??'Not available'],['Operator correction',e.plate_edited?'Yes':'No']];
+  $('#event-detail').innerHTML=`<div class="detail-hero"><span>${icon('car')}</span><div><strong>${esc(e.plate||'UNREADABLE')}</strong><p>${esc(e.vehicle_name||'Unregistered vehicle')}</p></div></div><dl class="detail-grid">${detail.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><div class="detail-id">Event ID: ${esc(e.id)}<br>Camera event ID: ${esc(e.external_id)}</div><p class="detail-note">No camera image or video is attached. Classification is a snapshot of the register when this event was stored. Confidence is supplied by the adapter, not independently verified.</p>${e.is_unknown&&!e.acknowledged_at?`<button class="btn btn-primary detail-ack" id="ack-button" data-ack="${esc(e.id)}">Mark alert as reviewed</button>`:''}`;
+  $('#detail-dialog').showModal();
+}
+function resetFilters(){for(const id of ['search','vehicle-filter','event-filter','source-filter'])$('#'+id).value='';$('#date-range').value='7';$('#custom-dates').hidden=true;$('#alert-filter').value='open';state.number=1;refresh();}
+function scenario(){const value=$('#sim-scenario').value;$('#sim-plate-label').hidden=value!=='unknown';$('#sim-plate').required=value==='unknown';$('#sim-known-label').hidden=value!=='known';$('#sim-plate').disabled=value!=='unknown';}
+hydrateIcons();
+$('#timezone-label').textContent='· '+Intl.DateTimeFormat().resolvedOptions().timeZone;
+$('#filter-form').addEventListener('submit',e=>e.preventDefault());
+$$('.nav-item').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+for(const id of ['top-alerts','view-alerts'])$('#'+id).addEventListener('click',()=>setPage('alerts'));
+$('#integration-link').addEventListener('click',()=>setPage('devices'));
+$('#menu-button').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
+let searchTimer;$('#search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{state.number=1;refresh();},250);});
+for(const id of ['date-range','vehicle-filter','event-filter','source-filter','date-from','date-to','alert-filter'])$('#'+id).addEventListener('change',()=>{$('#custom-dates').hidden=$('#date-range').value!=='custom';state.number=1;refresh();});
+const today=localDay(new Date());$('#date-from').value=today;$('#date-to').value=today;
+$('#reset-filters').addEventListener('click',resetFilters);
+$('#previous-page').addEventListener('click',()=>{state.number--;refresh();});$('#next-page').addEventListener('click',()=>{state.number++;refresh();});
+$('#simulate-button').addEventListener('click',async()=>{try{await loadVehicles();$('#simulation-error').textContent='';scenario();$('#simulation-dialog').showModal();}catch(e){toast(e.message);}});
+$('#sim-scenario').addEventListener('change',scenario);
+$$('.close-dialog').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}}));
+$('#simulation-form').addEventListener('submit',async e=>{
+  e.preventDefault();const button=$('#simulate-submit');button.disabled=true;$('#simulation-error').textContent='';
+  try{const scenario=$('#sim-scenario').value,plate=scenario==='unreadable'?null:scenario==='known'?$('#sim-known').value:$('#sim-plate').value;
+    if(scenario==='unknown'&&state.vehicles.some(v=>v.plate===String(plate).toUpperCase().replace(/[ -]/g,'')))throw new Error('That plate is registered. Choose another plate or the registered scenario.');
+    const result=await api('/api/demo/simulate',{method:'POST',body:JSON.stringify({plate,direction:$('input[name="sim-direction"]:checked').value})});
+    $('#simulation-dialog').close();state.page==='overview'||setPage('overview');resetFilters();await refresh();toast('Simulated '+result.event.direction+' saved. '+(result.event.is_unknown?'Unknown-vehicle alert created.':'Registered vehicle recognized.'));
+  }catch(e){$('#simulation-error').textContent=e.message;}finally{button.disabled=false;}
+});
+$('#add-vehicle').addEventListener('click',()=>{$('#vehicle-form').reset();$('#vehicle-error').textContent='';$('#vehicle-dialog').showModal();});
+$('#vehicle-form').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const data=Object.fromEntries(new FormData(e.target));await api('/api/vehicles',{method:'POST',body:JSON.stringify(data)});$('#vehicle-dialog').close();await loadVehicles();toast('Vehicle registered. Future events will use this classification.');}catch(e){$('#vehicle-error').textContent=e.message;}finally{button.disabled=false;}});
+$('#export-button').addEventListener('click',async()=>{const b=$('#export-button');b.disabled=true;try{const response=await fetch('/api/export?'+query());if(!response.ok){const data=await response.json();throw new Error(data.error);}const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ars-vehicle-events.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('CSV exported with the active filters and simulated-source labels.');}catch(e){toast(e.message);}finally{b.disabled=false;}});
+document.addEventListener('click',async e=>{const details=e.target.closest('[data-detail]');if(details)showDetail(details.dataset.detail);const ack=e.target.closest('[data-ack]');if(ack){ack.disabled=true;try{await api(`/api/alerts/${encodeURIComponent(ack.dataset.ack)}/acknowledge`,{method:'POST'});$('#detail-dialog').close();await refresh();toast('Alert marked as reviewed. Acknowledgement saved.');}catch(e){toast(e.message);ack.disabled=false;}}});
+async function init(){try{state.ready=true;$('#error-banner').hidden=true;await refresh();await loadVehicles();}catch(e){$('#error-banner').textContent=e.message+' Reload the page to reconnect.';$('#error-banner').hidden=false;$('#sync-label').textContent='Connection interrupted';}}
+document.addEventListener('ars:event-saved',()=>refresh());document.addEventListener('ars:show-history',()=>{setPage('events');resetFilters();$('#source-filter').value='';refresh();});
+if(location.pathname==='/camera'||new URLSearchParams(location.search).get('view')==='camera')setPage('camera');
+document.addEventListener('ars:authenticated',init);document.addEventListener('ars:sign-in-required',()=>state.ready=false);setInterval(()=>{if(state.ready&&!document.hidden)refresh();},5000);document.addEventListener('visibilitychange',()=>{if(state.ready&&!document.hidden)refresh();});

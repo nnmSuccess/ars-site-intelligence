@@ -1,0 +1,12 @@
+{
+  "name": "ars-site-intelligence-preview-migrations",
+  "compatibility_date": "2026-11-29",
+  "d1_databases": [
+    {
+      "binding": "PREVIEW_DB",
+      "database_name": "ars-site-intelligence-preview",
+      "database_id": "f83eafbf-ddf5-4004-8f94-37bcd3d97ae1",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}

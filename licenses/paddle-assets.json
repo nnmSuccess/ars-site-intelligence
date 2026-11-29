@@ -1,0 +1,62 @@
+{
+  "sdk": "@paddleocr/paddleocr-js@0.4.2",
+  "runtime": "onnxruntime-web@1.31.1",
+  "modelsLicense": "Apache-2.0",
+  "source": "https://github.com/PaddlePaddle/PaddleOCR",
+  "files": [
+    {
+      "file": "public/vendor/paddle/models/det.tar",
+      "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_det_onnx_infer.tar",
+      "bytes": 4843520,
+      "sha256": "781056046c9ed77a15c94681605db6a0f62317c2e9cce6931c71da2478d4bc30"
+    },
+    {
+      "file": "public/vendor/paddle/models/rec.tar",
+      "url": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_rec_onnx_infer.tar",
+      "bytes": 16701440,
+      "sha256": "f7e792bc836f36e7ef895ad47c426d75b0b75b1650caa6d63fe9418441ffba8c"
+    },
+    {
+      "file": "public/vendor/paddle/chunk-3LKSBHH7.js",
+      "source": "Pinned npm browser runtime; see pnpm-lock.yaml",
+      "bytes": 53976,
+      "sha256": "df1616ea34b6ab669def55b2fa2eaf27409cee42e13a72f99e93a4fa496a28e1"
+    },
+    {
+      "file": "public/vendor/paddle/chunk-3RNHDNP5.js",
+      "source": "Pinned npm browser runtime; see pnpm-lock.yaml",
+      "bytes": 833,
+      "sha256": "fce38a03dea32d1a4a810a8e08246ec306c6e18736d174894b493b088c501820"
+    },
+    {
+      "file": "public/vendor/paddle/ort.wasm.min-C4B5WFFK.js",
+      "source": "Pinned npm browser runtime; see pnpm-lock.yaml",
+      "bytes": 53287,
+      "sha256": "ae389b93f2738337d4fcbfe70c5f623222c935439526001ac504a13733918a23"
+    },
+    {
+      "file": "public/vendor/paddle/ort.wasm.min-NCWYRYOK.js",
+      "source": "Pinned npm browser runtime; see pnpm-lock.yaml",
+      "bytes": 310,
+      "sha256": "47f767d5e43d083a8e53064e11c4eec916c5158ffb189307095c2968c8350edd"
+    },
+    {
+      "file": "public/vendor/paddle/plate-worker.js",
+      "source": "Pinned npm browser runtime; see pnpm-lock.yaml",
+      "bytes": 10486960,
+      "sha256": "c79c110f5d1ff5d255c3e154ac816df804bafbcb4a686d48ed8bfb0c15f08e51"
+    },
+    {
+      "file": "public/vendor/paddle/runtime/ort-wasm-simd-threaded.mjs",
+      "source": "Pinned npm browser runtime; see pnpm-lock.yaml",
+      "bytes": 24738,
+      "sha256": "30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3"
+    },
+    {
+      "file": "public/vendor/paddle/runtime/ort-wasm-simd-threaded.wasm",
+      "source": "Pinned npm browser runtime; see pnpm-lock.yaml",
+      "bytes": 14848852,
+      "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+    }
+  ]
+}

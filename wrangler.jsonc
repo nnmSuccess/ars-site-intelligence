@@ -1,8 +1,27 @@
 {
   "name": "ars-site-intelligence",
+  "main": "worker.mjs",
   "compatibility_date": "2026-11-29",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ars-site-intelligence",
+      "migrations_dir": "drizzle",
+      "database_id": "32442787-676b-40e3-a037-a526e2bea95a"
+    }
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "ars-site-intelligence-preview",
+        "database_id": "f83eafbf-ddf5-4004-8f94-37bcd3d97ae1"
+      }
+    ]
   }
 }
