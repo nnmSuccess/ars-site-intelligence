@@ -1,33 +1,60 @@
-# ARS Site Intelligence — Webcam MVP v0.4
+# ARS Site Intelligence v0.4.0
 
-**Recovery note:** This is a reconstructed webcam capture workflow, not the original private v0.3.0 source. Built on top of the public v0.1 dashboard.
+Restored from the actual November 15, 2026 v0.3.0 source, not the simplified dashboard reconstruction. The recovered Site HEAD is `62cb2f84123a6661db7df488da61590a0b02d8b0`. GitHub is the maintained source of truth: https://github.com/nnmSuccess/ars-site-intelligence.
 
-## What works
-- Browser laptop camera permission and live video preview (requires HTTPS or localhost).
-- Capture camera frame and request OCR using Tesseract.js 5.1.1, downloaded over HTTPS from jsDelivr when recognition is first invoked.
-- Suggested plate is editable; **a human must review and explicitly save**.
-- Saved reviewed plate events appear in the dashboard, vehicle logs, alerts, search and CSV export.
-- Captured plate text survives browser reload via per-device localStorage. Captured **images are not saved or uploaded**.
-- Existing seeded sample records remain labeled `simulated` in exported CSV; captured events use `webcam-reviewed`.
+## Camera workflow
 
-## Key limitations
-- Real camera OCR accuracy **has not been validated** across daylight, nighttime, angles or plates. Test with real samples before use.
-- The first OCR attempt needs internet access to load the recognition runtime and English model. If loading fails, the human can type the plate from the captured frame.
-- This is **not** a physical-site security camera integration or a continuously recording service.
-- No remote database, API, user login, role-based access or Cloudflare D1. Browser-local storage isn't multiuser or durable in a production sense.
-- Don't store real sensitive details in a shared demo browser; get consent where required. No source image storage.
+1. Sign in and open `/camera` in a full browser on HTTPS or localhost.
+2. Select **Start laptop camera** and allow browser camera permission. Video only; no microphone. Choose the laptop camera in the selector.
+3. Keep the plate inside the guide; drag to adjust the region. **Capture one camera frame** freezes a frame for OCR while preview continues. **Read live** repeatedly reads fresh frames; pause it before review.
+4. Review the frozen crop and raw OCR. Correct every character, choose Entry or Exit, check the review box, then **Save reviewed test event**.
+5. Open event history. Search, dates, movement, classification, source filters, unknown alerts and CSV use the same server database. Saved events survive reload and server restart. Retry uses the same observation ID; conflicting retries return 409.
 
-## Run
-`python3 -m http.server 8080` then open `http://localhost:8080`. To test remotely, serve over HTTPS. Click **Camera capture** → **Start camera** → **Capture & recognize plate** → review/correct → **Save event**.
+OCR assets and language data are self-hosted. Up to nine image passes include the untouched region so deskew does not destroy already sharp characters. Uncertain results remain suggestions. OCR-download failures allow manual entry from the captured frame. No image or video is uploaded; reviewed plate text, raw OCR, score, timestamp and correction metadata are stored. Direction is chosen by the operator.
+
+Sample/photo tests are explicitly labeled. General OCR on guided crops does not establish unattended outdoor, moving-vehicle or night-time plate accuracy. Physical site-camera integration remains unverified.
+
+## Login and roles
+
+- **Viewer:** dashboard, history, filters, alerts and CSV; no event writes.
+- **Operator:** viewer permissions plus camera Save, simulation and alert acknowledgement.
+- **Admin:** operator permissions plus vehicle registration, demo seeding and user management.
+
+All API permissions are enforced on the server. A forged Sites identity header grants no access. Passwords use salted PBKDF2-SHA256; sessions are opaque, hashed in the database, expire after 12 hours and use HttpOnly/SameSite cookies, Secure on HTTPS. Writes require matching Origin and the dashboard request header. Login attempts are rate limited. Disabling or changing a user's role affects existing sessions. Password change revokes every session. The last enabled administrator cannot be disabled or demoted.
+
+Admin: **Manage users** creates accounts and changes roles/enabled state. All signed-in users can **Change password**.
+
+## Run locally
+
+Requires Node 24.2+. Start needs no dependency install because browser OCR assets are tracked.
+
+Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (14+ characters) in the server process environment, then run `node server.mjs`. Open http://127.0.0.1:4317/camera. The first administrator is created only if the users table is empty. Remove the bootstrap environment values after provisioning. An ignored `.env` is supported; see `.env.example`.
+
+SQLite persists at `data/ars.sqlite` (override `DB_PATH`). The server binds only to loopback. `ARS_LOCAL_TRUSTED=1` is an explicit local developer bypass and must remain off for acceptance testing. No default production password or automatic sample records are shipped. Administrators can simulate events or call `/api/demo/seed` for labeled demo data.
 
 ## Tests
-`node --test tests/*.test.mjs` tests app state, simulated events, filtering and exports. Browser permission and real hardware OCR must be tested manually on a camera-equipped device.
 
-## Deployment
-The existing Cloudflare Workers GitHub integration must be configured to publish the root `index.html`, `app.js`, and `styles.css` as **static assets**. A GitHub commit alone does not prove these files are served. If the Worker serves no static assets, set the build configuration to publish the repo root or create a separate Cloudflare Pages Git integration. Verify the actual public URL before sharing.
+```text
+pnpm install --frozen-lockfile
+pnpm test
+python scripts/create-test-video.py
+pnpm exec playwright install chromium firefox webkit
+pnpm test:e2e
+pnpm exec wrangler deploy --dry-run
+```
 
-## Security / production work
-Implement hosted storage, authenticated backend, RBAC, camera health, log retention and vendor event integration before using real sites. Never embed API credentials in public JavaScript.
+The video fixture generator uses Pillow and Windows Arial. On other systems supply the font path in that helper or use equivalent generated Y4M. Browser tests cover Chromium, Firefox and WebKit. File-backed continuous fake-video testing is Chromium-specific; it is explicitly skipped on the other engines. Tests use temporary SQLite databases and never production credentials. Playwright reports and traces are ignored.
 
-## Cloudflare Workers static assets
-`wrangler.jsonc` declares static assets in `./public`. The deployment command is `npx wrangler deploy`. Connect the existing Worker build to `main`, enter that deployment command, and verify the actual deployed version in Cloudflare. A GitHub commit alone does not guarantee deployment.
+**Actual laptop webcam acceptance is separate:** a person must allow the camera and hold a known plate in front of the real device. Synthetic images or fake video do not satisfy that acceptance. See `VERIFICATION.md` for observed results and outstanding checks.
+
+## Cloudflare deployment
+
+Target: https://ars-site-intelligence.nvnmysore.workers.dev
+
+`worker.mjs` serves the API and security headers. Cloudflare's static-assets service serves the self-hosted OCR files without inflating Worker code. `wrangler.jsonc` retains the existing Worker name and declares D1 binding `DB`. `pnpm deploy` resolves or creates the named account database, records its returned ID, applies additive migrations, then deploys. It refuses a mismatch with an already configured database ID.
+
+Run `pnpm exec wrangler login` first. Bootstrap `ADMIN_EMAIL` and `ADMIN_PASSWORD` through Wrangler's secret input, never source or shell arguments. Remove bootstrap secrets after the first account is created; the database keeps the password hash. Keep the returned D1 ID in source. Subsequent deployments keep the same database. The original private Sites database is separate and is not silently migrated to Cloudflare.
+
+For a Workers Git integration, use the locked pnpm install and `pnpm deploy`, then verify `/api/health` reports `0.4.0` and run the live browser workflow. A push alone is not deployment evidence. Migrations and deployments require authenticated Cloudflare access. Never deploy the old gateway-header trust model to workers.dev.
+
+`INGEST_API_KEY` is optional and separate from dashboard login; external ingest stays disabled without a 32+ character key. See `API.md`, `DEPLOYMENT.md`, and `THIRD-PARTY-NOTICES.md`.

@@ -1,0 +1,11 @@
+import { randomUUID } from 'node:crypto';
+const base=process.env.ARS_BASE_URL||'http://127.0.0.1:4317';
+const key=process.env.INGEST_API_KEY;
+if(!key||key.length<32)throw new Error('Set INGEST_API_KEY to the same secret used by the server.');
+const payload={eventId:process.env.ARS_EVENT_ID||'mock-'+randomUUID(),cameraId:'lpr-gate-01',plate:process.env.ARS_PLATE||'DEMO999',direction:process.env.ARS_DIRECTION||'entry',occurredAt:process.env.ARS_OCCURRED_AT||new Date().toISOString(),confidence:0.96,isSimulated:true};
+const headers={'Content-Type':'application/json',Authorization:'Bearer '+key};
+if(process.env.SITES_SERVICE_TOKEN)headers['OAI-Sites-Authorization']='Bearer '+process.env.SITES_SERVICE_TOKEN;
+const res=await fetch(new URL('/api/ingest/lpr',base),{method:'POST',headers,body:JSON.stringify(payload)});
+const data=await res.json();
+console.log(JSON.stringify({status:res.status,duplicate:data.duplicate,eventId:data.event?.external_id,recordId:data.event?.id,error:data.error},null,2));
+if(!res.ok)process.exitCode=1;

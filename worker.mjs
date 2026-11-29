@@ -1,0 +1,17 @@
+import {handleApi, SECURITY} from './lib/app.mjs';
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/')) {
+      if (!env.DB) return new Response(JSON.stringify({error:'Persistent database binding DB is missing.'}), {status:503,headers:{...SECURITY,'Content-Type':'application/json'}});
+      return handleApi(req, env);
+    }
+    if (!['GET','HEAD'].includes(req.method)) return new Response('Method not allowed', {status:405,headers:SECURITY});
+    if (url.pathname === '/camera') url.pathname = '/index.html';
+    const asset = await env.ASSETS.fetch(new Request(url, req));
+    const response = new Response(asset.body, asset);
+    for (const [key,value] of Object.entries(SECURITY)) response.headers.set(key,value);
+    return response;
+  }
+};

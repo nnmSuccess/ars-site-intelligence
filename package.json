@@ -1,0 +1,25 @@
+{
+  "name": "ars-site-intelligence",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.2.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "pretest": "node scripts/build.mjs",
+    "vendor:ocr": "node scripts/vendor-ocr.mjs",
+    "test:e2e": "node scripts/test-e2e.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "tesseract.js": "6.0.1",
+    "wrangler": "4.169.0"
+  }
+}
