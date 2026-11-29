@@ -1,4 +1,4 @@
-import {handleApi, SECURITY} from './lib/app.mjs';
+import {handleApi, SECURITY,assetSecurity} from './lib/app.mjs';
 
 export default {
   async fetch(req, env) {
@@ -13,7 +13,7 @@ export default {
     if (url.pathname === '/camera' || url.pathname === '/camera/') url.pathname = '/';
     const asset = await env.ASSETS.fetch(new Request(url, req));
     const response = new Response(asset.body, asset);
-    for (const [key,value] of Object.entries(SECURITY)) response.headers.set(key,value);
+    for (const [key,value] of Object.entries(assetSecurity(url.pathname))) response.headers.set(key,value);
     return response;
   }
 };

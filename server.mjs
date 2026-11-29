@@ -2,8 +2,8 @@ import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { openDatabase } from './lib/sqlite.mjs';
-import { handleApi, SECURITY } from './lib/app.mjs';
-import { loadAssets } from './lib/assets.mjs';
+import { handleApi, SECURITY,assetSecurity } from './lib/app.mjs';
+import { createAssetBinding } from './lib/assets.mjs';
 import { bootstrapAdmin } from './lib/auth.mjs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -12,7 +12,7 @@ if (!['127.0.0.1','localhost','::1'].includes(host)) throw new Error('The standa
 const db=openDatabase(resolve(process.env.DB_PATH||'data/ars.sqlite'));
 const env={DB:db,INGEST_API_KEY:process.env.INGEST_API_KEY,ADMIN_EMAIL:process.env.ADMIN_EMAIL,ADMIN_PASSWORD:process.env.ADMIN_PASSWORD,LOCAL_TRUSTED:process.env.ARS_LOCAL_TRUSTED==='1'};
 await bootstrapAdmin(env);
-const assets=loadAssets();
+const assets=createAssetBinding();
 const server=http.createServer(async (incoming,out)=>{
   try {
     const origin=`http://${incoming.headers.host}`;
@@ -22,7 +22,7 @@ const server=http.createServer(async (incoming,out)=>{
     const req=new Request(new URL(incoming.url,origin),options); const path=new URL(req.url).pathname;
     let res;
     if(path.startsWith('/api/'))res=await handleApi(req,env);
-    else if(Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){const [content,type]=assets[path];res=new Response(req.method==='HEAD'?null:Buffer.from(content,'base64'),{headers:{...SECURITY,'Content-Type':type}});}
+    else if(['GET','HEAD'].includes(req.method)){const asset=await assets.fetch(req);res=new Response(asset.body,asset);for(const[key,value]of Object.entries(assetSecurity(path)))res.headers.set(key,value);}
     else res=new Response('Not found',{status:404});
     out.writeHead(res.status,Object.fromEntries(res.headers));out.end(Buffer.from(await res.arrayBuffer()));
   }catch(e){console.error(e.message);out.writeHead(500);out.end('Server error');}

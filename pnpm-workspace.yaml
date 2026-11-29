@@ -1,5 +1,6 @@
 storeDir: .pnpm-store
 allowBuilds:
   esbuild: true
+  protobufjs: false
   tesseract.js: false
   workerd: true

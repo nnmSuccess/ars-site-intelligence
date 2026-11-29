@@ -10,7 +10,7 @@ Restored from the actual November 15, 2026 v0.3.0 source, not the simplified das
 4. Review the frozen crop and raw OCR. Correct every character, choose Entry or Exit, check the review box, then **Save reviewed test event**.
 5. Open event history. Search, dates, movement, classification, source filters, unknown alerts and CSV use the same server database. Saved events survive reload and server restart. Retry uses the same observation ID; conflicting retries return 409.
 
-OCR assets and language data are self-hosted. Up to nine image passes include the untouched region so deskew does not destroy already sharp characters. Uncertain results remain suggestions. OCR-download failures allow manual entry from the captured frame. No image or video is uploaded; reviewed plate text, raw OCR, score, timestamp and correction metadata are stored. Direction is chosen by the operator.
+The primary recognizer is self-hosted PaddleOCR PP-OCRv5, using an on-device detector and recognition model in a dedicated browser worker. It compares the detected text row with a second view that suppresses red border decoration. Detected character fragments join by row geometry. Tesseract remains a secondary completeness check when the primary result omits visible characters or the primary runtime is unavailable. The first reading loads roughly 45 MiB of local model/runtime assets; later frames reuse the initialized worker. Uncertain results remain suggestions. OCR-download failures allow manual entry from the captured frame. No image or video is uploaded; reviewed plate text, raw OCR, score, timestamp and correction metadata are stored. Direction is chosen by the operator.
 
 Sample/photo tests are explicitly labeled. General OCR on guided crops does not establish unattended outdoor, moving-vehicle or night-time plate accuracy. Physical site-camera integration remains unverified.
 
@@ -43,7 +43,7 @@ pnpm test:e2e
 pnpm exec wrangler deploy --dry-run
 ```
 
-The video fixture generator uses Pillow and Windows Arial. On other systems supply the font path in that helper or use equivalent generated Y4M. Browser tests cover Chromium, Firefox and WebKit. File-backed continuous fake-video testing is Chromium-specific; it is explicitly skipped on the other engines. Tests use temporary SQLite databases and never production credentials. Playwright reports and traces are ignored.
+To rebuild the pinned OCR browser assets, run `pnpm vendor:paddle`. The video fixture generator uses Pillow and Windows Arial. On other systems supply the font path in that helper or use equivalent generated Y4M. Browser tests cover Chromium, Firefox and WebKit. File-backed continuous fake-video testing is Chromium-specific; it is explicitly skipped on the other engines. Tests use temporary SQLite databases and never production credentials. Playwright reports and traces are ignored.
 
 **Actual laptop webcam acceptance is separate:** a person must allow the camera and hold a known plate in front of the real device. Synthetic images or fake video do not satisfy that acceptance. See `VERIFICATION.md` for observed results and outstanding checks.
 
@@ -55,6 +55,6 @@ Target: https://ars-site-intelligence.nvnmysore.workers.dev
 
 Run `pnpm exec wrangler login` first. Bootstrap `ADMIN_EMAIL` and `ADMIN_PASSWORD` through Wrangler's secret input, never source or shell arguments. Remove bootstrap secrets after the first account is created; the database keeps the password hash. Keep the returned D1 ID in source. Subsequent deployments keep the same database. The original private Sites database is separate and is not silently migrated to Cloudflare.
 
-For a Workers Git integration, use the locked pnpm install and `pnpm deploy`, then verify `/api/health` reports `0.4.0` and run the live browser workflow. A push alone is not deployment evidence. Migrations and deployments require authenticated Cloudflare access. Never deploy the old gateway-header trust model to workers.dev.
+For a Workers Git integration, use the locked pnpm install and `pnpm deploy`, then verify `/api/health` reports `0.4.0` and run the live browser workflow. The OCR worker has a separate, tightly scoped policy for OpenCV-generated invokers; the application page retains its strict script policy. All model inference and pixels remain local. A push alone is not deployment evidence. Migrations and deployments require authenticated Cloudflare access. Never deploy the old gateway-header trust model to workers.dev.
 
 `INGEST_API_KEY` is optional and separate from dashboard login; external ingest stays disabled without a 32+ character key. See `API.md`, `DEPLOYMENT.md`, and `THIRD-PARTY-NOTICES.md`.

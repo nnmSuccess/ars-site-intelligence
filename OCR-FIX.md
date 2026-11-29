@@ -1,3 +1,11 @@
+# v0.4.0 primary model replacement
+
+A real printed temporary plate exposed a recognition failure in the recovered Tesseract-only reader. The replacement uses the official PaddleOCR.js 0.4.2 SDK with PP-OCRv5 mobile detector/recognizer and ONNX Runtime Web 1.31.1, all self-hosted. Two image views, geometric line joining, and a secondary Tesseract completeness check handle the tested font variations. No known plate string or character replacement table participates in inference.
+
+The private failing camera crop is kept only in ignored local test artifacts. `e2e/private-regression.spec.mjs` accepts a local crop and independently supplied expected text through environment variables. It verifies the real browser model and asserts no external requests. The plate image and identifying text are not committed. Fresh actual-camera testing remains separate from this fixed-frame regression.
+
+## Recovered v0.3.0 preprocessing history
+
 # Version 0.3.0: tilted handwritten plate OCR
 
 ## Reproduced problem

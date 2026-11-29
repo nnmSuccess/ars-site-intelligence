@@ -4,6 +4,11 @@ ARS application source can be distributed with these vendored components, retain
 
 | Component | Included version | License / notice |
 | --- | --- | --- |
+| PaddleOCR.js and PP-OCRv5 mobile detection/recognition models | SDK 0.4.2 | Apache-2.0; licenses/PADDLEOCR-LICENSE |
+| ONNX Runtime Web | 1.31.1 | MIT; licenses/ONNXRUNTIME-LICENSE |
+| OpenCV.js | 4.10.0 | Apache-2.0; licenses/OPENCV-LICENSE |
+| Clipper / clipper-lib | 6.4.2 | Copyright Angus Johnson 2010–2017; Boost Software License 1.0, licenses/BOOST-LICENSE |
+| js-yaml | Lockfile version | MIT; licenses/dependencies/js-yaml-LICENSE |
 | Tesseract.js | 6.0.1 | Apache-2.0; licenses/TESSERACT-JS-LICENSE |
 | Tesseract.js-core | 6.1.2 (lockfile) | Apache-2.0; licenses/TESSERACT-CORE-LICENSE |
 | English trained data | @tesseract.js-data/eng 1.0.0, 4.0.0_best_int | Apache-2.0; licenses/TESSDATA-LICENSE |

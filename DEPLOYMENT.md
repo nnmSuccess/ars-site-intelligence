@@ -15,4 +15,6 @@ Migrations are additive. Existing event, registration, alert and deduplication d
 
 The app stores reviewed text and metadata, not source images or clips. OCR runs locally from same-origin assets. `Permissions-Policy` allows only this origin's camera and blocks microphones. CSP permits self-hosted WASM and workers. Every dashboard API requires a valid app session; unverified identity headers are ignored.
 
-No automatic demo seeding occurs in production. External camera ingest remains off until its separate key is configured. No physical site camera is claimed to be integrated. The former Sites build helper remains available solely for the recovered source's package/security regression checks; it is not the workers.dev deployment entry point.
+No automatic demo seeding occurs in production. External camera ingest remains off until its separate key is configured. No physical site camera is claimed to be integrated. The build and regression checks use the same Worker entry point as production. The recovered `.openai/hosting.json` is provenance for the separate original Site; Wrangler is the deployment configuration for this target.
+
+The self-hosted PaddleOCR worker alone permits OpenCV dynamic JavaScript invokers and embedded WASM data. Its connections are restricted to this origin and embedded data, and it has no camera/microphone permission or DOM. The application page does not permit JavaScript eval. Models and runtime files are checked against `licenses/paddle-assets.json`; no camera pixels are sent to a model provider.

@@ -26,6 +26,7 @@ function lab(){
  const Tesseract={createWorker:async()=>worker};
  const document={querySelector:s=>node(s.slice(1)),addEventListener(){},dispatchEvent(){},hidden:false};
  const sandbox={document,navigator:{mediaDevices:media},window:{Tesseract,addEventListener(){}},Tesseract,plateCandidates,readPlatePixels:async(worker,image)=>{const {data}=await worker.recognize(image);const candidate=plateCandidates(data.text)[0]||'';return {candidate,text:data.text,confidence:data.confidence,accepted:!!candidate&&data.confidence>=60,alternatives:[],attempts:[{variant:'test media boundary',text:data.text,confidence:data.confidence}],angleDegrees:0,regionFound:false};},console,crypto,URL,Blob,CustomEvent:class{},Option:class{},location:{origin:'https://ars.test'},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),fetch:async(...args)=>{posts.push(args);throw new Error('Unexpected save');}};
+ sandbox.readPaddlePixels=(image,report,isCurrent)=>sandbox.readPlatePixels(worker,image,report,isCurrent);sandbox.stopPaddle=()=>{};
  vm.runInNewContext(readFileSync('public/camera.mjs','utf8').replace(/^import[^\n]+\n/gm,''),sandbox);
  const click=async(id,event={})=>{for(const fn of node(id).handlers.click||[])await fn(event);await flush();};
  async function flush(){await new Promise(setImmediate);await new Promise(setImmediate);}

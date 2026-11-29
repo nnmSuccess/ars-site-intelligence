@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {selectPaddleReading,neutralPlateImage} from '../public/paddle-ocr.mjs';
+const item=(text,score=0.98,poly=[[0,0],[90,0],[90,40],[0,40]])=>({text,score,poly});
+const pass=items=>({name:'test region',width:100,height:50,items});
+test('Paddle selection uses the main detected row and independent image passes',()=>{const reading=selectPaddleReading([pass([item('ABC1234'),item('TEXAS',.99)]),pass([item('ABC1234',.96)])]);assert.equal(reading.candidate,'ABC1234');assert.equal(reading.accepted,true);assert.equal(reading.engine,'PaddleOCR PP-OCRv5');});
+test('disagreeing or blank model passes remain uncertain without character substitutions',()=>{const reading=selectPaddleReading([pass([item('ABC1234')]),pass([item('ABC1284')])]);assert.equal(reading.accepted,false);assert.equal(reading.ambiguous,true);assert.equal(selectPaddleReading([pass([])]).candidate,'');assert.equal(selectPaddleReading([pass([item('O0I1')])]).candidate,'O0I1');});
+test('red-decoration suppression preserves neutral strokes and original input pixels',()=>{const image={width:2,height:1,data:new Uint8ClampedArray([200,25,25,255,20,20,20,255])};assert.deepEqual([...neutralPlateImage(image).pixels],[255,20]);assert.equal(image.data[0],200);});
+test('native ImageData dimensions do not need to be enumerable',()=>{const image=Object.create(null,{width:{value:1},height:{value:1},data:{value:new Uint8ClampedArray([20,20,20,255])}});assert.equal(neutralPlateImage(image).pixels[0],20);});
+test('self-hosted official model assets retain their recorded content hashes',()=>{const manifest=JSON.parse(readFileSync('licenses/paddle-assets.json'));for(const file of manifest.files){const bytes=readFileSync(file.file);assert.equal(bytes.length,file.bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);}});
+test('separately detected plate fragments join by row geometry',()=>{const r=selectPaddleReading([pass([item('AB',.99,[[0,5],[20,5],[20,35],[0,35]]),item('C1234',.98,[[25,5],[95,5],[95,35],[25,35]])])]);assert.equal(r.candidate,'ABC1234');});

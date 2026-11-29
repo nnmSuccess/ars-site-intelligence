@@ -1,13 +1,15 @@
 import {chromium} from '@playwright/test';
 import readline from 'node:readline';
+import {mkdirSync,writeFileSync} from 'node:fs';
 if(process.stdin.isTTY)process.stdin.setRawMode(true);
 const lines=readline.createInterface({input:process.stdin,terminal:false});
 const iterator=lines[Symbol.asyncIterator]();
 console.log('Waiting for live acceptance credentials on stdin.');
-const {email,password}=JSON.parse((await iterator.next()).value);
+const {email,password,debug=false}=JSON.parse((await iterator.next()).value);
 const base='https://ars-site-intelligence.nvnmysore.workers.dev';
 const browser=await chromium.launch({channel:'chrome',headless:false});
 const context=await browser.newContext({viewport:{width:1440,height:1100}});
+if(debug)await context.grantPermissions(['camera'],{origin:base});
 const page=await context.newPage();
 page.setDefaultTimeout(30000);
 page.setDefaultNavigationTimeout(45000);
@@ -35,8 +37,9 @@ try{
     if(command.action==='capture'){
       await page.locator('#camera-read').click();await page.locator('#reviewed-plate:enabled').waitFor({timeout:60000});
       const recognized=await page.locator('#reviewed-plate').inputValue();
+      if(debug){const image=await page.locator('#plate-crop').evaluate(canvas=>canvas.toDataURL('image/png'));mkdirSync('artifacts',{recursive:true});writeFileSync('artifacts/hardware-crop.png',Buffer.from(image.split(',')[1],'base64'));console.log(JSON.stringify({stage:'hardware-debug-crop',path:'artifacts/hardware-crop.png',attempts:await page.locator('#ocr-attempts').textContent(),geometry:await page.locator('#preprocessing-note').textContent()}));}
       console.log(JSON.stringify({stage:'hardware-ocr',recognized,expected:command.expectedPlate,status:await page.locator('#camera-message').textContent()}));
-      if(recognized.replace(/[ -]/g,'')!==command.expectedPlate.toUpperCase().replace(/[ -]/g,''))continue;
+      if(!command.expectedPlate||!recognized||recognized.replace(/[ -]/g,'')!==command.expectedPlate.toUpperCase().replace(/[ -]/g,''))continue;
       await page.locator('#camera-reviewed').check();await page.locator('#camera-save').click();await page.locator('#camera-result').filter({hasText:'Saved '+recognized}).waitFor();
       const saved=await(await context.request.get(base+'/api/events?q='+encodeURIComponent(recognized)+'&source=poc')).json();
       if(!saved.events.some(e=>e.source_kind==='webcam-poc'&&e.plate===recognized.replace(/[ -]/g,'')))throw new Error('Hardware Save not found in D1.');

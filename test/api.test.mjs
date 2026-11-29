@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDatabase } from '../lib/sqlite.mjs';
 import { handleApi, storeEvent } from '../lib/app.mjs';
+import {createAssetBinding} from '../lib/assets.mjs';
 const KEY='test-only-not-a-deployed-credential-123456789';
-function fixture(t){const db=openDatabase(':memory:');t.after(()=>db.close());const env={DB:db,INGEST_API_KEY:KEY,LOCAL_TRUSTED:true};return {db,env,request:requester(env)};}
+function fixture(t){const db=openDatabase(':memory:');t.after(()=>db.close());const env={DB:db,ASSETS:createAssetBinding(),INGEST_API_KEY:KEY,LOCAL_TRUSTED:true};return {db,env,request:requester(env)};}
 function requester(env){return async(path,method='GET',data,headers={})=>handleApi(new Request('http://ars.test'+path,{method,headers:{Origin:'http://ars.test','X-ARS-Request':'dashboard',...(data!==undefined?{'Content-Type':'application/json'}:{}),...headers},...(data!==undefined?{body:JSON.stringify(data)}:{})}),env);}
 const event=(overrides={})=>({eventId:'event-1',cameraId:'lpr-gate-01',plate:'ARS101',direction:'entry',occurredAt:'2026-01-15T12:30:00Z',confidence:0.97,isSimulated:true,...overrides});
 const ingest=(request,data,headers={})=>request('/api/ingest/lpr','POST',data,{Authorization:'Bearer '+KEY,...headers});

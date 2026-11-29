@@ -8,14 +8,14 @@ Recovered the original private Site source at `62cb2f84123a6661db7df488da61590a0
 
 ## Automated checks
 
-- 44/44 Node tests passed. Real Tesseract reads multiple generated and handwritten fixtures; blank and ambiguous observations abstain. API tests cover additive schema upgrade, SQLite restart persistence, concurrent duplicate deliveries, conflicting retries, search/date/source filters, CSV escaping, saved acknowledgements, authentication, session expiry/logout, spoofed-header rejection, role changes and disabled users, last-admin protection, and password-change session revocation.
-- Browser suite: 19 passed, 2 explicitly skipped. Chromium, Firefox and WebKit exercise real self-hosted OCR, multiple uploaded plates, correction, required review, Save, duplicate replay, reload, search, alerts, CSV, logout, viewer denial, OCR-download failure/manual recovery, and failed-Save retry. Chromium additionally runs continuous file-backed fake video through capture/OCR/Save. That Chromium-specific fixture is skipped on Firefox/WebKit. Windows WebKit's actual media API is not validated; its photo/OCR workflow is tested.
+- 53/53 Node tests passed. Real Tesseract reads multiple generated and handwritten fixtures; blank and ambiguous observations abstain. API tests cover additive schema upgrade, SQLite restart persistence, concurrent duplicate deliveries, conflicting retries, search/date/source filters, CSV escaping, saved acknowledgements, authentication, session expiry/logout, spoofed-header rejection, role changes and disabled users, last-admin protection, and password-change session revocation.
+- Original browser baseline: 19 passed, 2 explicitly skipped. The replacement primary model additionally reads the private failing camera crop correctly in Chromium, Firefox and WebKit; the final expanded suite passed 22 tests with 2 explicitly skipped Chromium-only fake-video cases on the other engines. Chromium, Firefox and WebKit exercise real self-hosted OCR, multiple uploaded plates, correction, required review, Save, duplicate replay, reload, search, alerts, CSV, logout, viewer denial, OCR-download failure/manual recovery, and failed-Save retry. Chromium additionally runs continuous file-backed fake video through capture/OCR/Save. That Chromium-specific fixture is skipped on Firefox/WebKit. Windows WebKit's actual media API is not validated; its photo/OCR workflow is tested.
 - Cloudflare deployment build passed. Worker code uses the assets binding rather than embedding OCR binaries.
 
 ## Live checks
 
-Pending deployment and independent live-browser verification. No production acceptance claim yet.
+The original restoration was deployed to the existing Cloudflare URL with D1. Independent Chrome testing verified sign-in, real sample OCR, human correction, Save, and persistence after reload. Live testing found and fixed the /camera canonical-redirect issue. The replacement primary model is awaiting publication and fresh hardware acceptance.
 
 ## Actual laptop webcam acceptance
 
-Pending actual hardware permission, continuous video, known-plate capture/OCR, human review and D1 Save. Synthetic fixtures and simulated video do not satisfy this requirement. No field-camera or outdoor/night accuracy claim is made.
+Actual Chrome camera permission and continuous 1280×720 video from a Microsoft LifeCam Cinema were verified. The recovered Tesseract reader misread the printed temporary plate, so it was not accepted. A new self-hosted PaddleOCR primary engine reads that same frozen crop correctly on all three browser engines. Fresh capture and D1 Save acceptance with the new model remain pending. Synthetic fixtures and simulated video do not satisfy this requirement. No field-camera or outdoor/night accuracy claim is made.
