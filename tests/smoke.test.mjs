@@ -38,7 +38,7 @@ class FakeElement {
   remove() { this.removed = true; }
 }
 
-function createHarness() {
+function createHarness(path = '/') {
   const elements = new Map();
   const get = id => { if (!elements.has(id)) elements.set(id, new FakeElement()); return elements.get(id); };
   const navs = ['overview', 'camera', 'vehicles', 'alerts'].map(view => {
@@ -67,7 +67,7 @@ function createHarness() {
     get(key) { return this.values[key] ?? null; }
   }
   const context = {
-    window:{addEventListener(){},isSecureContext:true,Tesseract:{createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'TX ABC1234'}})})}},navigator:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}},
+    window:{addEventListener(){},location:{pathname:path},isSecureContext:true,Tesseract:{createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:'TX ABC1234'}})})}},navigator:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}},
     document, localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
     URL: URLStub, Blob, FormData: FormDataStub, confirm: () => true,
     setTimeout: fn => fn(), console, crypto: { randomUUID: () => 'test-uuid' },
@@ -170,4 +170,19 @@ test('review cannot save invalid plate',async()=>{
  get('camera-plate').value='!';get('camera-save').fire('click');
  assert.equal(get('stat-total').textContent,16);
  assert.equal(storage.has('ars-site-intelligence-v04-captured-events'),false);
+});
+
+
+test('direct /camera route opens camera view',()=>{
+ const {get}=createHarness('/camera');
+ assert.equal(get('camera-panel').hidden,false);
+ assert.equal(get('page-title').textContent,'License plate camera capture');
+});
+
+test('OCR retries whole frame if central crop does not yield plate',async()=>{
+ const {get,navs,context}=createHarness();
+ let calls=0;
+ context.window.Tesseract={createWorker:async()=>({setParameters:async()=>{},recognize:async()=>({data:{text:++calls===1?'NO PLATE':'TX ZX9876'}})})};
+ navs[1].fire('click'); await get('camera-start').fire('click');await get('camera-capture').fire('click');
+ assert.equal(calls,2);assert.equal(get('camera-plate').value,'TXZX9876');
 });

@@ -138,5 +138,6 @@
   $('details-close').addEventListener('click',()=>$('details-dialog').close());$('details-done').addEventListener('click',()=>$('details-dialog').close());
   $('export-btn').addEventListener('click',exportCSV);
   $('reset-btn').addEventListener('click',()=>{if(confirm('Reset all local demo events and captured plate records on this device?')){capturedEvents=[];try{localStorage.removeItem(CAMERA_STORE_KEY);}catch{}events=seedEvents();saveEvents(events);$('search-input').value='';$('direction-filter').value='all';setView('overview');render();}});
-  render();
+  if(window.location?.pathname?.replace(/\/$/,'')==='/camera')setView('camera');
+  else render();
 })();
