@@ -28,3 +28,6 @@ The existing Cloudflare Workers GitHub integration must be configured to publish
 
 ## Security / production work
 Implement hosted storage, authenticated backend, RBAC, camera health, log retention and vendor event integration before using real sites. Never embed API credentials in public JavaScript.
+
+## Cloudflare Workers static assets
+`wrangler.jsonc` declares static assets in `./public`. The deployment command is `npx wrangler deploy`. Connect the existing Worker build to `main`, enter that deployment command, and verify the actual deployed version in Cloudflare. A GitHub commit alone does not guarantee deployment.

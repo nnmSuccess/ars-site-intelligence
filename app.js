@@ -98,8 +98,13 @@
       const Tesseract=await loadOCR();
       if(!ocrWorker)ocrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')cameraStatus(`Reading plate… ${Math.round((m.progress||0)*100)}%`);}});
       await ocrWorker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',preserve_interword_spaces:'1'});
-      const result=await ocrWorker.recognize(canvas);
-      const plate=recognizedPlate(result?.data?.text);
+      // Use the same central guide shown in the webcam preview, then retry the whole frame.
+      const crop=document.createElement('canvas');crop.width=1400;crop.height=480;
+      const cropCtx=crop.getContext('2d',{willReadFrequently:true});
+      cropCtx.drawImage(canvas,Math.round(canvas.width*.17),Math.round(canvas.height*.27),Math.round(canvas.width*.66),Math.round(canvas.height*.46),0,0,crop.width,crop.height);
+      const focused=await ocrWorker.recognize(crop);
+      let plate=recognizedPlate(focused?.data?.text);
+      if(!plate){const whole=await ocrWorker.recognize(canvas);plate=recognizedPlate(whole?.data?.text);}
       $('camera-plate').value=plate;
       $('camera-ocr-note').textContent=plate?`Suggested ${plate}. Confirm every character before saving.`:'No reliable plate candidate found. You can correct the result manually or retry with better lighting.';
       cameraStatus(plate?'Recognition complete. Please verify the plate before saving.':'Recognition uncertain. Review the image and enter the plate manually or retry.');

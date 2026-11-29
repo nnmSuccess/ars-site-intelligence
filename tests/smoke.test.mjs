@@ -32,6 +32,7 @@ class FakeElement {
   focus() { this.focused = true; }
   reset() { this.wasReset = true; }
   click() { this.clicked = true; }
+  getContext() { return { drawImage(){} }; }
   pause() {}
   play() { return Promise.resolve(); }
   remove() { this.removed = true; }
@@ -152,4 +153,21 @@ test('camera permission error does not create a vehicle event', async () => {
   assert.match(get('camera-status').textContent,/permission denied/i);
   assert.equal(get('stat-total').textContent,16);
   assert.equal(get('camera-capture').disabled,true);
+});
+
+
+test('camera navigation hides dashboard and requires start',()=>{
+ const {get,navs}=createHarness();navs[1].fire('click');
+ assert.equal(get('camera-panel').hidden,false);
+ assert.equal(get('stats-container').hidden,true);
+ assert.equal(get('records-panel').hidden,true);
+ assert.notEqual(get('camera-capture').disabled,false);
+});
+
+test('review cannot save invalid plate',async()=>{
+ const {get,navs,storage}=createHarness();navs[1].fire('click');
+ await get('camera-start').fire('click');await get('camera-capture').fire('click');
+ get('camera-plate').value='!';get('camera-save').fire('click');
+ assert.equal(get('stat-total').textContent,16);
+ assert.equal(storage.has('ars-site-intelligence-v04-captured-events'),false);
 });
