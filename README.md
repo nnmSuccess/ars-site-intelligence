@@ -1,43 +1,30 @@
-# ARS Site Intelligence — Demo MVP v0.1
+# ARS Site Intelligence — Webcam MVP v0.4
 
-Interactive construction-site vehicle monitoring demonstration for ARS Crossings.
+**Recovery note:** This is a reconstructed webcam capture workflow, not the original private v0.3.0 source. Built on top of the public v0.1 dashboard.
 
-## Features
-- Responsive dashboard with total entries, exits, unknown-vehicle alerts, and seven-day activity
-- Search/filter vehicle events by license plate, company, direction and classification
-- Simulated event creation and detail view; CSV export
-- Browser-local persistence, demo reset, and responsive design
-- No dependencies, no build step, no cloud charges for the static demo
+## What works
+- Browser laptop camera permission and live video preview (requires HTTPS or localhost).
+- Capture camera frame and request OCR using Tesseract.js 5.1.1, downloaded over HTTPS from jsDelivr when recognition is first invoked.
+- Suggested plate is editable; **a human must review and explicitly save**.
+- Saved reviewed plate events appear in the dashboard, vehicle logs, alerts, search and CSV export.
+- Captured plate text survives browser reload via per-device localStorage. Captured **images are not saved or uploaded**.
+- Existing seeded sample records remain labeled `simulated` in exported CSV; captured events use `webcam-reviewed`.
 
-## Important limits
-**This is a demo, not a deployed camera security service.** All sample records are fictional. No live Linovision or Reolink integration exists. There is no backend, API endpoint, shared database, authentication, server alerts, real-time video, or guaranteed persistence beyond one browser. Do not enter real plate numbers or personal data. Do not use for physical security decisions.
+## Key limitations
+- Real camera OCR accuracy **has not been validated** across daylight, nighttime, angles or plates. Test with real samples before use.
+- The first OCR attempt needs internet access to load the recognition runtime and English model. If loading fails, the human can type the plate from the captured frame.
+- This is **not** a physical-site security camera integration or a continuously recording service.
+- No remote database, API, user login, role-based access or Cloudflare D1. Browser-local storage isn't multiuser or durable in a production sense.
+- Don't store real sensitive details in a shared demo browser; get consent where required. No source image storage.
 
 ## Run
-Open `index.html` in a modern browser. Or serve locally:
+`python3 -m http.server 8080` then open `http://localhost:8080`. To test remotely, serve over HTTPS. Click **Camera capture** → **Start camera** → **Capture & recognize plate** → review/correct → **Save event**.
 
-```sh
-python3 -m http.server 8080
-# http://localhost:8080/
-```
+## Tests
+`node --test tests/*.test.mjs` tests app state, simulated events, filtering and exports. Browser permission and real hardware OCR must be tested manually on a camera-equipped device.
 
-Automated smoke tests (Node 20+, no external packages):
+## Deployment
+The existing Cloudflare Workers GitHub integration must be configured to publish the root `index.html`, `app.js`, and `styles.css` as **static assets**. A GitHub commit alone does not prove these files are served. If the Worker serves no static assets, set the build configuration to publish the repo root or create a separate Cloudflare Pages Git integration. Verify the actual public URL before sharing.
 
-```sh
-node --test tests/*.test.mjs
-```
-
-## Publish free with Cloudflare Pages
-1. Sign in to Cloudflare and open **Workers & Pages**.
-2. Create a **Pages** project from an existing GitHub repository.
-3. Authorize GitHub and select `nnmSuccess/ars-site-intelligence`.
-4. Set branch `main`, framework **None**, build command **empty**, output directory **.** (repository root).
-5. Deploy and use the exact `*.pages.dev` URL assigned by Cloudflare.
-
-**Cloudflare deployment is not automatically created by committing this code.** Someone with Cloudflare account authorization must configure it. The site will be public, not password-protected.
-
-## Next engineering milestones
-1. Validate Linovision's actual HTTP event format and offline delivery behavior with hardware/vendor.
-2. Implement authenticated event ingestion (e.g., Cloudflare Worker) and idempotent shared storage (e.g., D1).
-3. Add user authentication, role-based permissions, retention, monitoring and alert escalation before real operational data.
-
-**No open-source license is granted by this public repository.** Do not commit secrets or actual vehicle records.
+## Security / production work
+Implement hosted storage, authenticated backend, RBAC, camera health, log retention and vendor event integration before using real sites. Never embed API credentials in public JavaScript.
