@@ -14,8 +14,12 @@ Recovered the original private Site source at `62cb2f84123a6661db7df488da61590a0
 
 ## Live checks
 
-The original restoration was deployed to the existing Cloudflare URL with D1. Independent Chrome testing verified sign-in, real sample OCR, human correction, Save, and persistence after reload. Live testing found and fixed the /camera canonical-redirect issue. The replacement primary model is awaiting publication and fresh hardware acceptance.
+The original restoration was deployed to the existing Cloudflare URL with D1. Independent Chrome testing verified sign-in, real sample OCR, human correction, Save, and persistence after reload. Live testing found and fixed the /camera canonical-redirect issue. The replacement primary model was published successfully. Live Chrome subsequently read the real temporary plate correctly and saved it as a webcam event. A remote D1 query independently confirmed identical recognized and saved plate values with no character edit.
 
 ## Actual laptop webcam acceptance
 
-Actual Chrome camera permission and continuous 1280×720 video from a Microsoft LifeCam Cinema were verified. The recovered Tesseract reader misread the printed temporary plate, so it was not accepted. A new self-hosted PaddleOCR primary engine reads that same frozen crop correctly on all three browser engines. Fresh capture and D1 Save acceptance with the new model remain pending. Synthetic fixtures and simulated video do not satisfy this requirement. No field-camera or outdoor/night accuracy claim is made.
+Actual Chrome camera permission and continuous 1280×720 video from a Microsoft LifeCam Cinema were verified. The recovered Tesseract reader misread the printed temporary plate, so it was not accepted. A new self-hosted PaddleOCR primary engine reads that same frozen crop correctly on all three browser engines. Fresh actual-camera acceptance passed with the replacement engine: the user confirmed the exact reading in the real Chrome page and saved it after review. A direct remote D1 query confirmed source_kind=webcam-poc, recognized_plate equal to plate, and plate_edited=0. The identifying plate text and private image are omitted from this public record. Synthetic fixtures and simulated video do not satisfy this requirement. No field-camera or outdoor/night accuracy claim is made.
+
+## Final live record checks
+
+A separate fresh Chrome session signed in, reloaded, found the real webcam event through search, exported its source-labeled CSV, and replayed the exact observation. The server returned duplicate=true without creating another event. Original OCR equaled the saved plate, with no character edit. Bootstrap secrets were removed after account creation.
