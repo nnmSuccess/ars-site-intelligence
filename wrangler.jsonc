@@ -7,5 +7,12 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
-  "d1_databases": [{"binding":"DB","database_name":"ars-site-intelligence","migrations_dir":"drizzle"}]
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ars-site-intelligence",
+      "migrations_dir": "drizzle",
+      "database_id": "32442787-676b-40e3-a037-a526e2bea95a"
+    }
+  ]
 }
