@@ -22,7 +22,13 @@ No database schema migration was introduced. Authenticated review/Save and role 
 
 ## Release and live verification
 
-Production target: https://ars-site-intelligence.nvnmysore.workers.dev. The tested release is v0.5.0. Independent live deployment results are recorded after deployment; a local or preview test alone is not production acceptance.
+Cloudflare preview and production builds both passed for PR #4. The functional release merge is `ecbbfaed3e4b387bfeb638bb2eda1d1d200d1bc4`. `/api/health` reports v0.5.0 at https://ars-site-intelligence.nvnmysore.workers.dev.
+
+Independent real Chrome sessions tested both the branch preview and the production URL. Each read the generated sample and three independent upstream real plate images exactly, displayed CCT-S diagnostics, allowed human correction, rejected the person-only scene with no retained crop/text, and rejected unauthenticated history/CSV/user-list/Save requests. Both sessions reported zero page errors.
+
+A read-only production D1 query confirmed the existing five events and one user remained present. The previously accepted real webcam event still has source_kind=webcam-poc and recognized text equal to saved text with no character edit. No database writes or migration were needed for this release.
+
+The fresh v0.5.0 actual-webcam page was opened in Chrome without a fake stream or automatically granted camera permission. At this recording it awaits the user's permission/known-plate check. Fresh hardware and road-speed acceptance are therefore pending; they are not implied by the successful production photo/model checks.
 
 ## Historical v0.4.0 verification
 
