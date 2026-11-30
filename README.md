@@ -28,7 +28,7 @@ Admin: **Manage users** creates accounts and changes roles/enabled state. All si
 
 Requires Node 24.2+. Start needs no dependency install because browser OCR assets are tracked.
 
-Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (14+ characters) in the server process environment, then run `node server.mjs`. Open http://127.0.0.1:4317/camera. The first administrator is created only if the users table is empty. Remove the bootstrap environment values after provisioning. An ignored `.env` is supported; see `.env.example`.
+Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (8+ characters) in the server process environment, then run `node server.mjs`. Open http://127.0.0.1:4317/camera. The first administrator is created only if the users table is empty. Remove the bootstrap environment values after provisioning. An ignored `.env` is supported; see `.env.example`.
 
 SQLite persists at `data/ars.sqlite` (override `DB_PATH`). The server binds only to loopback. `ARS_LOCAL_TRUSTED=1` is an explicit local developer bypass and must remain off for acceptance testing. No default production password or automatic sample records are shipped. Administrators can simulate events or call `/api/demo/seed` for labeled demo data.
 

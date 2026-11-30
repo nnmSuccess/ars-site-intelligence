@@ -12,6 +12,13 @@ function fixture(t){
   return {db,env,request,login};
 }
 test('password hashes are salted and reject incorrect values',async()=>{const a=await hashPassword(password),b=await hashPassword(password);assert.notEqual(a,b);assert.equal(await verifyPassword(password,a),true);assert.equal(await verifyPassword('wrong',a),false);await assert.rejects(()=>hashPassword('short'));});
+
+test('password policy accepts eight characters and rejects seven or more than 256',async()=>{
+  const eight='Test8!ab';
+  assert.equal(await verifyPassword(eight,await hashPassword(eight)),true);
+  await assert.rejects(()=>hashPassword('Test7!a'),{status:400,message:'Use a password of 8–256 characters.'});
+  await assert.rejects(()=>hashPassword('a'.repeat(257)),{status:400});
+});
 test('login requires same origin, creates secure sessions and logout revokes them',async t=>{
   const {request,login,db}=fixture(t);
   assert.equal((await request('/api/auth/login','POST',{email:'admin@ars.test',password},'',{Origin:'https://evil.test'})).status,403);
@@ -50,11 +57,13 @@ test('first administrator initialization is idempotent and no passwords are retu
   const {request,login,env}=fixture(t);const cookie=await login();env.ADMIN_EMAIL='other@ars.test';await login();
   const result=await(await request('/api/auth/users','GET',null,cookie)).json();assert.equal(result.users.length,1);assert.ok(!JSON.stringify(result).includes('password'));
 });
-test('password change requires the old password and revokes every session',async t=>{
+test('eight-character password change requires the old password and revokes every session',async t=>{
   const {request,login}=fixture(t);const first=await login(),second=await login();
-  assert.equal((await request('/api/auth/password','POST',{currentPassword:'wrong',newPassword:password+'new'},first)).status,401);
-  assert.equal((await request('/api/auth/password','POST',{currentPassword:password,newPassword:password+'new'},first)).status,200);
+  const newPassword='Test8!ab';
+  assert.equal((await request('/api/auth/password','POST',{currentPassword:'wrong',newPassword},first)).status,401);
+  assert.equal((await request('/api/auth/password','POST',{currentPassword:password,newPassword:'Test7!a'},first)).status,400);
+  assert.equal((await request('/api/auth/password','POST',{currentPassword:password,newPassword},first)).status,200);
   for(const cookie of [first,second])assert.equal((await request('/api/auth/me','GET',null,cookie)).status,401);
   assert.equal((await request('/api/auth/login','POST',{email:'admin@ars.test',password})).status,401);
-  assert.equal((await request('/api/auth/login','POST',{email:'admin@ars.test',password:password+'new'})).status,200);
+  assert.equal((await request('/api/auth/login','POST',{email:'admin@ars.test',password:newPassword})).status,200);
 });
