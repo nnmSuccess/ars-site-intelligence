@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 const password='browser-test-only-password-432!';
 async function signIn(page,email='browser@ars.test'){
-  await page.goto('/camera');await page.locator('#auth-email').fill(email);await page.locator('#auth-password').fill(password);await page.locator('#login-submit').click();await expect(page.locator('#auth-screen')).toBeHidden();await expect(page.locator('#sync-label')).toHaveText('Dashboard synced to durable storage');
+  await page.goto('/dashboard?view=camera');await page.locator('#auth-email').fill(email);await page.locator('#auth-password').fill(password);await page.locator('#login-submit').click();await expect(page.locator('#auth-screen')).toBeHidden();await expect(page.locator('#sync-label')).toHaveText('Dashboard synced to durable storage');
 }
 async function sample(page){await page.locator('.camera-examples summary').click();await page.locator('#camera-sample').click();await expect(page.locator('#camera-state')).toHaveText('SYNTHETIC SAMPLE');await page.locator('#camera-read').click();await expect(page.locator('#reviewed-plate')).toBeEnabled({timeout:60000});}
 test('real OCR, correction, review, save, reload, alerts, filters and CSV',async({page},info)=>{

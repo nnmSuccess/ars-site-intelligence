@@ -17,7 +17,7 @@ try{
   const health=await(await context.request.get(base+'/api/health')).json();
   if(health.version!=='0.4.0')throw new Error('Live version is not 0.4.0.');
   if((await context.request.get(base+'/api/events')).status()!==401)throw new Error('Unauthenticated access was not rejected.');
-  await page.goto(base+'/camera');await page.locator('#auth-email').fill(email);await page.locator('#auth-password').fill(password);await page.locator('#login-submit').click();await page.locator('#auth-screen').waitFor({state:'hidden'});
+  await page.goto(base+'/dashboard?view=camera');await page.locator('#auth-email').fill(email);await page.locator('#auth-password').fill(password);await page.locator('#login-submit').click();await page.locator('#auth-screen').waitFor({state:'hidden'});
   await page.locator('.camera-examples summary').click();await page.locator('#camera-sample').click();await page.locator('#camera-read').click();await page.locator('#reviewed-plate:enabled').waitFor({timeout:60000});
   const read=await page.locator('#reviewed-plate').inputValue();if(read!=='ARS204')throw new Error('Live sample OCR returned '+read);
   const plate='LIVE'+Date.now().toString(36).slice(-5).toUpperCase();

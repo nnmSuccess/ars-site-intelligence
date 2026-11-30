@@ -8,7 +8,7 @@ const {email,password}=JSON.parse((await iterator.next()).value);
 const browser=await chromium.launch({channel:'chrome',headless:false});
 try{
   const page=await browser.newPage();page.setDefaultTimeout(30000);
-  await page.goto('https://ars-site-intelligence.nvnmysore.workers.dev/');
+  await page.goto('https://ars-site-intelligence.nvnmysore.workers.dev/dashboard?view=camera');
   await page.locator('#auth-email').fill(email);await page.locator('#auth-password').fill(password);await page.locator('#login-submit').click();await page.locator('#auth-screen').waitFor({state:'hidden'});
   await page.locator('#change-password').click();await page.locator('[name="currentPassword"]').fill(password);
   console.log(JSON.stringify({stage:'choose-your-password',email,message:'Enter your own new password in Chrome and submit. Its value is not read by this helper.'}));

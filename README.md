@@ -16,6 +16,8 @@ Sample/photo tests are explicitly labeled. General OCR on guided crops does not 
 
 ## Login and roles
 
+`/` and `/camera` open the laptop camera reader without sign-in. Preview, capture, real OCR, review/correction and local clip downloads use the same camera module as the authenticated app. Public camera testing does not save events or load database records. Open `/dashboard?view=camera` to sign in for Save, history, alerts, CSV and administration.
+
 - **Viewer:** dashboard, history, filters, alerts and CSV; no event writes.
 - **Operator:** viewer permissions plus camera Save, simulation and alert acknowledgement.
 - **Admin:** operator permissions plus vehicle registration, demo seeding and user management.
