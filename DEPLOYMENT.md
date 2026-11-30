@@ -1,4 +1,4 @@
-# Deployment v0.5.0
+# Deployment v0.5.1
 
 The maintained target is the existing Cloudflare Worker `ars-site-intelligence`, served at https://ars-site-intelligence.nvnmysore.workers.dev. This deployment uses `worker.mjs`, assets in `public/`, and D1 `DB`. The recovered private Sites project is preserved separately; its source and database are not replaced by this deployment.
 
@@ -21,7 +21,7 @@ No automatic demo seeding occurs in production. External camera ingest remains o
 
 The self-hosted PaddleOCR worker alone permits OpenCV dynamic JavaScript invokers and embedded WASM data. Its connections are restricted to this origin and embedded data, and it has no camera/microphone permission or DOM. The application page does not permit JavaScript eval. Models and runtime files are checked against `licenses/paddle-assets.json`; no camera pixels are sent to a model provider.
 
-## v0.5.0 plate detection release
+## v0.5.1 plate detection release
 
 The public camera remains accessible without login; Save, history and CSV remain protected. The camera now uses the self-hosted YOLOv9 plate detector and CCT-S plate recognizer. There is no unrestricted general-text OCR fallback. Only detected plate crops are retained, and full-scene clips are disabled. The old Paddle/Tesseract assets remain for historical regression and rollback, not as a way around plate detection.
 

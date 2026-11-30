@@ -13,18 +13,18 @@ $('#camera-view').innerHTML=`
 <section class="card camera-review"><div class="card-heading"><div><h2>02 / What the camera read</h2><p>Pause live reading to review and save a test event.</p></div></div><div class="review-content"><output id="camera-reading" class="camera-reading" aria-live="polite">No frame read</output><p id="frame-meta" class="camera-small">The source and capture time will appear here.</p><details id="captured-frame-details"><summary>Plate crop used for this reading</summary><canvas id="frame-snapshot" width="640" height="360" aria-label="Detected plate crop used for the latest OCR" hidden></canvas><a id="frame-download" class="text-link" hidden>Download this plate crop ↓</a></details><div class="crop-preview"><canvas id="plate-crop" width="800" height="200" aria-label="Captured plate region"></canvas><span id="crop-empty">Captured plate crop appears here</span></div><div class="ocr-metadata"><span id="ocr-score">OCR score —</span><span id="ocr-source">No frame captured</span></div><label class="form-label">Raw OCR output<textarea id="ocr-raw" readonly rows="2" placeholder="Read a plate to see the engine output"></textarea></label>
 <details class="ocr-processing"><summary>How this frame was read</summary><p id="preprocessing-note" class="camera-small"></p><canvas id="processed-crop" hidden aria-label="Model input for plate recognition"></canvas><pre id="ocr-attempts"></pre></details><form id="camera-save-form"><label class="form-label">Reviewed license plate<input id="reviewed-plate" required maxlength="16" pattern="[A-Za-z0-9 \\-]+" autocomplete="off" placeholder="Review or correct the OCR result" disabled></label><div id="ocr-candidates" class="camera-status"></div><label class="form-label">Movement (selected by you)<select id="camera-direction"><option value="entry">↙ Entry</option><option value="exit">↗ Exit</option></select></label><p class="camera-small">This POC does not infer movement direction. OCR score is an engine score, not a measured plate-reading accuracy.</p><label class="review-check"><input type="checkbox" id="camera-reviewed" required> I checked the plate against the captured image.</label><button class="btn btn-primary save-camera" id="camera-save" disabled>Save reviewed test event</button></form><p class="saved-result" id="camera-result" role="status" aria-live="polite"></p><button class="text-link" id="camera-history">View event history ↗</button></div></section></div>
 <div class="lab-footnotes"><article><strong>Plate crops stay on this laptop</strong><p>OCR runs in this browser using self-hosted open-source assets. Only reviewed plate text and event metadata can be saved after sign-in. Full-scene snapshots and video clips are disabled in plate-only mode.</p></article><article><strong>Guided OCR, not field ALPR</strong><p>Detection and successive-frame agreement support a single capture zone. Road speeds, night lighting and a physical site camera still need field acceptance testing.</p></article></div>`;
-let stream=null,source=null,imageUrl=null,generation=0,busy=false,mode='idle',timer=null,capture=null,savePayload=null;
+let stream=null,source=null,imageUrl=null,generation=0,busy=false,connecting=false,permissionReminder=null,mode='idle',timer=null,capture=null,savePayload=null;
 let region={x:.1,y:.15,w:.8,h:.7},tracker=new PlateConsensus(),best=new Map(),lastDetected=null,trackId=0,photoSequence=0;
 const stage=$('#camera-stage'),video=$('#camera-video'),picture=$('#camera-image'),guide=$('#crop-guide'),detectionBox=$('#detected-box');
 const say=message=>$('#camera-message').textContent=message;
 function zone(){guide.style.left=region.x*100+'%';guide.style.top=region.y*100+'%';guide.style.width=region.w*100+'%';guide.style.height=region.h*100+'%';}
 function controls(){
   const scanning=mode!=='idle';
-  $('#camera-start').disabled=busy;$('#camera-stop').disabled=!stream;
-  $('#camera-live').disabled=!stream||busy&&mode==='idle';$('#camera-live').textContent=scanning?'Pause scanning':'Read live';
-  $('#camera-read').disabled=!source||busy||scanning;
+  $('#camera-start').disabled=busy||connecting;$('#camera-stop').disabled=!stream&&!connecting;$('#camera-stop').textContent=connecting?'Cancel camera request':'Stop';
+  $('#camera-live').disabled=connecting||!stream||busy&&mode==='idle';$('#camera-live').textContent=scanning?'Pause scanning':'Read live';
+  $('#camera-read').disabled=connecting||!source||busy||scanning;
   $('#camera-read').textContent=source==='webcam'?'Read detected plate':source==='sample'?'Read synthetic sample':'Read selected photo';
-  $('#camera-file').disabled=busy||scanning;$('#camera-sample').disabled=busy||scanning;$('#camera-device').disabled=busy||scanning;
+  $('#camera-file').disabled=connecting||busy||scanning;$('#camera-sample').disabled=connecting||busy||scanning;$('#camera-device').disabled=connecting||busy||scanning;
   $('#crop-reset').disabled=busy||scanning;$('#crop-full').disabled=busy||scanning;
   $('#reviewed-plate').disabled=!capture||scanning;$('#camera-reviewed').disabled=!capture||scanning;$('#camera-direction').disabled=!!savePayload||scanning;
   $('#camera-save').disabled=cameraOnly||!capture||scanning||busy||!!savePayload?.saved;
@@ -39,9 +39,9 @@ function clearCapture(message='Waiting for a license plate'){
 }
 function pause(){mode='idle';clearTimeout(timer);timer=null;controls();}
 function stopStream({retain=false}={}){
-  generation++;pause();busy=false;tracker.reset();best.clear();lastDetected=null;detectionBox.hidden=true;
+  const wasConnecting=connecting;generation++;pause();busy=false;connecting=false;clearTimeout(permissionReminder);permissionReminder=null;tracker.reset();best.clear();lastDetected=null;detectionBox.hidden=true;
   if(stream)stream.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;
-  if(source==='webcam'){source=null;video.hidden=true;guide.hidden=true;$('#camera-placeholder').hidden=false;$('#camera-state').textContent='OFFLINE';$('#camera-source').textContent='Camera stopped · microphone off';}
+  if(source==='webcam'||wasConnecting){source=null;video.hidden=true;guide.hidden=true;$('#camera-placeholder').hidden=false;$('#camera-state').textContent='OFFLINE';$('#camera-source').textContent='Camera stopped · microphone off';}
   if(!retain)clearCapture();controls();
 }
 function showSource(kind,width,height){
@@ -50,21 +50,50 @@ function showSource(kind,width,height){
   $('#camera-state').textContent=kind==='webcam'?'LIVE · LOCAL':kind==='sample'?'SYNTHETIC SAMPLE':'LOCAL PHOTO';
   $('#camera-source').textContent=kind==='webcam'?'Live preview · plate crops only · no microphone':kind==='sample'?'Generated plate example · simulated source':'Local photo · detection required before capture';zone();controls();
 }
+const cameraPreferenceKey='ars.preferred-camera';
+function preferredCamera(){try{return localStorage.getItem(cameraPreferenceKey)||'';}catch{return '';}}
+function rememberCamera(id){try{id?localStorage.setItem(cameraPreferenceKey,id):localStorage.removeItem(cameraPreferenceKey);}catch{}}
+function listCameras(devices,selected,label='Saved camera'){
+  const picker=$('#camera-device');picker.replaceChildren(new Option('Default camera',''));
+  for(const [index,device]of devices.filter(d=>d.kind==='videoinput').entries())picker.append(new Option(device.label||'Camera '+(index+1),device.deviceId));
+  if(selected&&![...picker.options].some(option=>option.value===selected))picker.append(new Option(label,selected));
+  picker.value=selected;
+}
+async function previewFrames(current){
+  const first=video.currentTime,started=performance.now();
+  while(current===generation){
+    if(video.videoWidth>0&&video.videoHeight>0&&video.readyState>=2&&!video.paused&&video.currentTime>first+.05)return;
+    if(performance.now()-started>8000)throw new Error('The selected camera opened but supplied no video frames. Choose another camera from the dropdown and try again.');
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+}
 async function start(){
   stopStream();const current=generation;source=null;picture.hidden=true;picture.removeAttribute('src');video.hidden=true;guide.hidden=true;
-  $('#camera-state').textContent='CONNECTING';say('Waiting for browser camera permission…');
+  connecting=true;$('#camera-placeholder').hidden=false;$('#camera-state').textContent='CONNECTING';$('#camera-source').textContent='Requesting selected camera · microphone off';controls();say('Waiting for browser camera permission…');
+  permissionReminder=setTimeout(()=>{if(current===generation&&connecting)say('Still waiting for camera access. Use the browser camera icon to allow this site, or cancel this request.');},10000);
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is unavailable. Open the app in a full browser on HTTPS or localhost.');
-    const id=$('#camera-device').value,next=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30},...(id?{deviceId:{exact:id}}:{})}});
+    const id=$('#camera-device').value,next=await navigator.mediaDevices.getUserMedia({audio:false,video:{width:{ideal:1920},height:{ideal:1080},...(id?{deviceId:{exact:id}}:{})}});
     if(current!==generation){next.getTracks().forEach(track=>track.stop());return;}
-    stream=next;next.getVideoTracks()[0].addEventListener('ended',()=>{if(current===generation){stopStream();say('Camera disconnected. Start it again; no sample fallback is used.');}});video.srcObject=next;await video.play();if(current!==generation)return;
-    const devices=await navigator.mediaDevices.enumerateDevices(),selected=id;
-    $('#camera-device').replaceChildren(new Option('Default camera',''));
-    for(const device of devices.filter(d=>d.kind==='videoinput'))$('#camera-device').append(new Option(device.label||'Camera',device.deviceId));
-    $('#camera-device').value=selected;showSource('webcam',video.videoWidth||1280,video.videoHeight||720);
-    say('Camera ready. Choose Read live to scan for plates. Only detected plate crops are retained for review.');
+    clearTimeout(permissionReminder);permissionReminder=null;
+    stream=next;const track=next.getVideoTracks()[0];
+    track.addEventListener('ended',()=>{if(current===generation){stopStream();say('Camera disconnected. Start it again; no sample fallback is used.');}},{once:true});
+    video.srcObject=next;video.hidden=false;$('#camera-placeholder').hidden=true;$('#camera-state').textContent='STARTING VIDEO';say('Camera connected. Waiting for live video frames…');
+    let playbackDeadline;
+    try{await Promise.race([video.play(),new Promise((resolve,reject)=>{playbackDeadline=setTimeout(()=>reject(new Error('The camera connected but its preview could not start. Choose another camera from the dropdown and retry.')),8000);})]);}finally{clearTimeout(playbackDeadline);}
+    await previewFrames(current);if(current!==generation)return;
+    connecting=false;const settings=track.getSettings(),label=track.label||'Selected camera',selected=settings.deviceId||id;
+    showSource('webcam',video.videoWidth,video.videoHeight);
+    $('#camera-source').textContent='LIVE CAMERA · '+label+' · '+video.videoWidth+' × '+video.videoHeight;
+    listCameras([],selected,label);
+    say('Live video from '+label+'. If the preview is blank, choose another camera in the dropdown. Read live scans for plates; only plate crops are retained.');
+    navigator.mediaDevices.enumerateDevices().then(devices=>{if(current===generation&&stream===next)listCameras(devices,selected,label);}).catch(()=>{});
     warmAlpr().catch(()=>{});
-  }catch(error){if(current===generation){stopStream();source=null;picture.hidden=true;$('#camera-state').textContent='NO CAMERA';say((error.name==='NotAllowedError'?'Camera permission was denied. Allow it in your browser and retry.':error.message)+' No sample image is used as a camera fallback.');}}
+  }catch(error){if(current===generation){
+    stopStream();source=null;picture.hidden=true;$('#camera-state').textContent='NO CAMERA';$('#camera-source').textContent='Camera unavailable · no image is being read';
+    const messages={NotAllowedError:'Camera permission was denied or blocked. Allow this site in your browser and retry.',NotFoundError:'The selected camera was not found. Reconnect it or choose another camera in the dropdown.',OverconstrainedError:'The selected camera is unavailable. Choose another camera in the dropdown.',NotReadableError:'The camera could not supply video. Close other apps using it, or select another camera and retry.',AbortError:'Camera startup was interrupted. Select the camera and retry.'};
+    say((messages[error.name]||error.message)+' No sample image is used as a camera fallback.');controls();
+  }}
 }
 async function loadImage(url,kind){
   stopStream();const sequence=++photoSequence,current=generation;source=null;busy=true;
@@ -145,8 +174,8 @@ async function beginScan(single=false){
   await tick();
 }
 $('#camera-start').addEventListener('click',start);
-$('#camera-stop').addEventListener('click',()=>{stopStream({retain:true});say('Camera stopped. Only the last detected plate crop is retained for review.');});
-$('#camera-device').addEventListener('change',()=>{if(stream)start();});
+$('#camera-stop').addEventListener('click',()=>{const cancelled=connecting;stopStream({retain:true});say(cancelled?'Camera request cancelled. Choose a camera and start again.':'Camera stopped. Only the last detected plate crop is retained for review.');});
+$('#camera-device').addEventListener('change',()=>{rememberCamera($('#camera-device').value);if(stream)start();});
 $('#camera-read').addEventListener('click',()=>beginScan(true));
 $('#camera-live').addEventListener('click',()=>{if(mode!=='idle'){pause();if(!capture&&lastDetected)present(best.get(lastDetected.reading.candidate)?.result||lastDetected,false,'webcam');say('Scanning paused. Review the last detected plate crop.');}else beginScan(false);});
 $('#camera-sample').addEventListener('click',()=>loadImage('/sample-plate.svg','sample'));
@@ -176,3 +205,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopStream(
 window.addEventListener('pagehide',()=>{stopStream();stopAlpr();if(imageUrl)URL.revokeObjectURL(imageUrl);});
 if(cameraOnly){$('#camera-save').textContent='Sign in to save events';$('#camera-history').hidden=true;}
 zone();controls();
+
+const remembered=preferredCamera();
+if(remembered)listCameras([],remembered,'Previously selected camera');
+navigator.mediaDevices?.enumerateDevices?.().then(devices=>{if(!stream&&!connecting)listCameras(devices,$('#camera-device').value);}).catch(()=>{});
