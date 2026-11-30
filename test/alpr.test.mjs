@@ -30,3 +30,15 @@ test('different vehicles, lost plates and disagreement cannot reuse a previous c
 test('published detector and recognizer assets match their recorded hashes',()=>{
  const manifest=JSON.parse(readFileSync('licenses/alpr-assets.json','utf8'));for(const file of manifest.files){const data=readFileSync(file.file);assert.equal(data.length,file.bytes);assert.equal(createHash('sha256').update(data).digest('hex'),file.sha256);}
 });
+
+test('padding is removed from readable text and an uncertain end cannot confirm a prefix',()=>{
+ const data=new Float32Array(370),tokens='ZX482LM___';for(let n=0;n<10;n++)data[n*37+ALPHABET.indexOf(tokens[n])]=.99;
+ const full=decodePlate({data});assert.equal(full.text,'ZX482LM');assert.equal(full.raw,tokens);assert.equal(full.accepted,true);
+ data[7*37+ALPHABET.indexOf('_')]=.55;data[7*37+ALPHABET.indexOf('Q')]=.45;
+ const weak=decodePlate({data});assert.equal(weak.candidate,'ZX482LM');assert.equal(weak.text,'ZX482LM');assert.equal(weak.uncertainEnding,true);assert.equal(weak.accepted,false);assert.ok(weak.confidence<.6);
+ const tracker=new PlateConsensus();for(const now of [100,300,500,700])assert.equal(tracker.observe(box,weak,quality,now).confirmed,false);
+});
+test('an interior blank stays unknown rather than joining characters or inventing a suffix',()=>{
+ const data=new Float32Array(370),tokens='ABC_72____';for(let n=0;n<10;n++)data[n*37+ALPHABET.indexOf(tokens[n])]=.99;
+ const reading=decodePlate({data});assert.equal(reading.text,'ABC?72');assert.equal(reading.candidate,'');assert.equal(reading.accepted,false);
+});

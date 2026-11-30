@@ -7,7 +7,7 @@ const browser=await chromium.launch({channel:'chrome',headless:!process.argv.inc
 try {
   const page=await browser.newPage({viewport:{width:1440,height:1100}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  const health=await(await page.request.get(base+'/api/health')).json();expect(health.version).toBe('0.5.1');
+  const health=await(await page.request.get(base+'/api/health')).json();expect(health.version).toBe('0.5.2');
   await page.goto(base+'/camera');
   await expect(page.locator('#auth-screen')).toHaveCount(0);
   await expect(page.locator('#camera-start')).toBeVisible();
@@ -15,6 +15,7 @@ try {
   await page.locator('#camera-sample').click();
   await page.locator('#camera-read').click();
   await expect(page.locator('#reviewed-plate')).toHaveValue('ARS204',{timeout:60000});
+  await expect(page.locator('#ocr-raw')).toHaveValue('ARS204');await expect(page.locator('#ocr-attempts')).toContainText('Model tokens (underscore = padding): ARS204____');
   await expect(page.locator('#preprocessing-note')).toContainText('CCT-S');
   const sample='ARS204';
   for(const[name,expected]of [['vehicle.png','5AU5341'],['plate1.png','AD799KB'],['plate2.png','KRW301']]){

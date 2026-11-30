@@ -8,6 +8,7 @@ async function sample(page){await page.locator('.camera-examples summary').click
 test('real OCR, correction, review, save, reload, alerts, filters and CSV',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await signIn(page);await sample(page);
   await expect(page.locator('#reviewed-plate')).toHaveValue('ARS204');
+  await expect(page.locator('#ocr-raw')).toHaveValue('ARS204');await expect(page.locator('#ocr-attempts')).toContainText('Model tokens (underscore = padding): ARS204____');
   await expect(page.locator('#preprocessing-note')).toContainText('CCT-S');
   const plate={chromium:'QA101CH',firefox:'QA102FF',webkit:'QA103WK'}[info.project.name];
   await page.locator('#reviewed-plate').fill(plate);

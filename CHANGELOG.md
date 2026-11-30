@@ -1,5 +1,11 @@
 # Release history
 
+## 0.5.2 — November 30, 2026
+
+- Removed internal trailing padding from the readable OCR field and new saved OCR text. Model tokens remain explicitly labeled in expandable diagnostics; interior unknown slots appear as question marks and cannot become confirmed candidates.
+- Included confidence in the first padding/end slot when deciding whether a plate is complete. A weak end prediction can no longer confirm a high-confidence prefix across live frames. No suffix or expected plate value is inserted.
+- The newly reported missing final character has not been reproduced from a captured image. The older private camera crop still reads correctly. Display/confidence repairs do not establish that the new physical-camera failure is fixed; the exact failing crop is needed for that regression.
+
 ## 0.5.1 — November 29, 2026
 
 - Corrected camera selection: show the actual opened device, remember explicit choices on this browser, and restore that choice on later visits. The reported blank preview was resolved when the user selected Microsoft LifeCam Cinema instead of the default HD Webcam.

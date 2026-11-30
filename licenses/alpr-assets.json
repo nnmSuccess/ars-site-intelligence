@@ -26,8 +26,8 @@
     {
       "file": "public/vendor/alpr/alpr-worker.js",
       "source": "Bundled source in browser/alpr-worker.mjs with locked ONNX Runtime Web",
-      "bytes": 58890,
-      "sha256": "c3c0d35f1f529c59f6b112604387b061a300b4c04a9541b2ddf83b88da6c3108"
+      "bytes": 59039,
+      "sha256": "60ea0a89440d637bba259f86585f9e61a02adcd4361353f7b120a9e391b31380"
     }
   ]
 }
