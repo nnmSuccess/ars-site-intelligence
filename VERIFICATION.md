@@ -1,3 +1,26 @@
+# Verification record — v0.5.2
+
+Date: November 30, 2026 (America/Chicago).
+
+## Readable OCR text and ending confidence
+
+The user reported that a fresh real-camera reading omitted the final character and showed trailing underscores in Raw OCR output. The user confirmed this was the raw field. The underscores are the recognizer's padding/end markers; they are not literal license-plate characters. The existing saved private camera image still reads all characters correctly, so it does not reproduce the newly reported frame. The newly failed crop has been requested via the app's local download control. Recognition of that new case remains unresolved until those pixels can be tested.
+
+The decoder now separates human-readable, uncorrected text from internal model tokens. Trailing padding is omitted from the readable field and new saved OCR text. Interior blanks appear as question marks and remain invalid confirmation candidates. Internal tokens are retained under clearly labeled expandable diagnostics. Existing database records are preserved.
+
+The prior acceptance score ignored confidence in the first padding/end slot. The score now includes that slot; a weak end prediction prevents confirmation of a confident prefix. Live UI also clears an earlier confirmed prefix and its cached best image when the current ending becomes uncertain. Pausing retains the current uncertain crop for human review. No expected plate, suffix insertion, state-length rule or character-substitution table is used. Detector bounds and capture privacy remain unchanged.
+
+## Observed validation
+
+- 64 Node checks passed, including weak-ending rejection, suppression of confirmation across repeated weak-ending frames, decoded padding display and interior unknown slots. Published worker hashes were regenerated and verified.
+- Full Chromium/Firefox/WebKit run: 44 passed, 10 explicit Chromium-only video skips. The real-model workflow now explicitly checks readable text without padding and separately labeled internal tokens. Existing private crop, real plate photographs, moving replay, person/blank rejection, camera selection, correction/Save/persistence, duplicate protection, CSV and access-control regressions passed.
+- A subsequent focused Chromium run passed four tests after the stale-confirmation guard: real plates/person rejection, moving replay, stop-during-load, and confirmed-prefix to uncertain-ending to paused-review state. This state test first reproduced stale confirmed text before the UI guard was applied. Its synthetic model boundary is separate from real model tests.
+- Worker build and Cloudflare deployment dry-run passed. There is no database schema or authentication-policy change.
+
+These results verify the display/confidence repairs. They do not establish that the user's newly missed final character is fixed. The exact failed crop is the remaining reproduction dependency, and outdoor Texas speed/day/night acceptance remains separate.
+
+## Historical v0.5.1 verification
+
 # Verification record — v0.5.1
 
 Date: November 29, 2026 (America/Chicago).

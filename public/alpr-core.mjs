@@ -53,8 +53,13 @@ export function plateQuality(image){
 export function decodePlate(output){
   const values=output.data;if(values.length!==10*ALPHABET.length)throw new Error('Unexpected plate recognition output.');
   const chars=[],confidences=[];for(let slot=0;slot<10;slot++){let best=0;for(let c=1;c<ALPHABET.length;c++)if(values[slot*ALPHABET.length+c]>values[slot*ALPHABET.length+best])best=c;chars.push(ALPHABET[best]);confidences.push(values[slot*ALPHABET.length+best]);}
-  const raw=chars.join(''),candidate=raw.replace(/_+$/,'');const scores=confidences.slice(0,candidate.length),confidence=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:0,minimum=scores.length?Math.min(...scores):0;
-  return {candidate:/^[A-Z0-9]{3,10}$/.test(candidate)?candidate:'',raw,confidence,minimum,charConfidence:scores,accepted:/^[A-Z0-9]{3,10}$/.test(candidate)&&confidence>=.9&&minimum>=.65};
+  const raw=chars.join(''),decoded=raw.replace(/_+$/,''),text=decoded.replaceAll('_','?');
+  const scores=confidences.slice(0,decoded.length),characterConfidence=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:0,minimum=scores.length?Math.min(...scores):0;
+  const firstPad=chars.indexOf('_'),terminationConfidence=firstPad<0?null:confidences[firstPad],uncertainEnding=terminationConfidence!==null&&terminationConfidence<.9;
+  const confidence=Math.min(characterConfidence,terminationConfidence??1),candidate=/^[A-Z0-9]{3,10}$/.test(decoded)?decoded:'';
+  // Padding is an end-of-plate prediction, not proof that the physical plate ends.
+  // A weak blank must not turn a confident prefix into a confirmed complete read.
+  return {candidate,text,raw,confidence,characterConfidence,minimum,terminationConfidence,uncertainEnding,charConfidence:scores,accepted:!!candidate&&confidence>=.9&&minimum>=.65&&!uncertainEnding};
 }
 export class PlateConsensus {
   constructor(){this.reset();}
@@ -71,6 +76,6 @@ export class PlateConsensus {
     const votes=new Map();for(const sample of this.samples){const list=votes.get(sample.candidate)||[];list.push(sample);votes.set(sample.candidate,list);}
     const ranked=[...votes].sort((a,b)=>b[1].length-a[1].length),best=ranked[0];
     const confirmed=!!best&&best[0]===reading.candidate&&reading.accepted&&quality.usable&&best[1].length>=3&&best[1].at(-1).time-best[1][0].time>=100&&(!ranked[1]||best[1].length>=ranked[1][1].length+2);
-    return {confirmed,candidate:confirmed?best[0]:'',suggestion:reading.candidate,observations:best?.[1].length||0,trackId:this.trackId,reason:quality.reason||(reading.accepted?'Checking successive frames':'Characters uncertain')};
+    return {confirmed,candidate:confirmed?best[0]:'',suggestion:reading.candidate,observations:best?.[1].length||0,trackId:this.trackId,reason:quality.reason||(reading.accepted?'Checking successive frames':reading.uncertainEnding?'Plate ending uncertain':'Characters uncertain')};
   }
 }

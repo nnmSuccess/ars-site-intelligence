@@ -1,4 +1,4 @@
-# ARS Site Intelligence v0.5.1
+# ARS Site Intelligence v0.5.2
 
 Live laptop camera preview, dedicated plate detection, on-device recognition, human review and durable vehicle-event history. Source history includes the recovered November 15 v0.3.0 application. The existing Cloudflare URL remains the maintained deployment target.
 
@@ -21,9 +21,11 @@ Camera preview, plate recognition and correction require no sign-in. Saved recor
 
 **Read detected plate** performs a bounded fresh-frame scan and then pauses. A detected plate whose text remains uncertain can be reviewed manually; scenes without a detected plate do not become captures. Sample and photo tests are labeled separately and use the same detector and recognizer.
 
-The v0.5.1 pipeline uses the MIT-licensed **YOLOv9-t 512 license-plate detector** and **CCT-S v2 global plate recognizer**, running in a dedicated ONNX Runtime Web worker. Assets are self-hosted; camera pixels never go to a model provider. Cross-origin isolation enables up to four WASM threads where supported, with a one-thread fallback. Asset sources, sizes, hashes and licenses are recorded in `licenses/alpr-assets.json`. Upstream confirms that OCR code and weights are MIT: https://github.com/ankandrew/fast-plate-ocr/issues/98.
+The current pipeline uses the MIT-licensed **YOLOv9-t 512 license-plate detector** and **CCT-S v2 global plate recognizer**, running in a dedicated ONNX Runtime Web worker. Assets are self-hosted; camera pixels never go to a model provider. Cross-origin isolation enables up to four WASM threads where supported, with a one-thread fallback. Asset sources, sizes, hashes and licenses are recorded in `licenses/alpr-assets.json`. Upstream confirms that OCR code and weights are MIT: https://github.com/ankandrew/fast-plate-ocr/issues/98.
 
 PaddleOCR/Tesseract source and regression assets remain available for historical comparison and rollback. They are not an unrestricted fallback in the live scanner: failure of plate detection must not turn a person's clothing or background text into a capture.
+
+The readable OCR field omits internal padding markers. Model tokens remain in the expandable diagnostics. A weak end-of-plate prediction prevents confirmation of a shortened reading; it does not automatically supply a missing character.
 
 ## Capture privacy and data
 
