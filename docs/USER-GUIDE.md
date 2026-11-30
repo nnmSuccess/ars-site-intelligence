@@ -1,12 +1,12 @@
 # ARS Site Intelligence User Guide
 
-Version 0.5.0 · November 29 2026
+Version 0.5.1 · November 29 2026
 
 This guide explains how to test plate recognition and use the dashboard. The camera reader is open without a password. Saving records and using the dashboard require an account issued by the administrator. Camera observations are test records until the actual site installation has passed field acceptance.
 
 ## Start with the camera
 
-Open https://ars-site-intelligence.nvnmysore.workers.dev/camera in a full browser. Click **Start laptop camera** and allow camera access. The microphone is not used. Place the plate inside the guide, then choose **Read live**.
+Open https://ars-site-intelligence.nvnmysore.workers.dev/camera in a full browser. Click **Start laptop camera** and allow camera access. The microphone is not used. Check the device name under Capture. If the preview is blank, select the intended camera from the dropdown. This browser remembers your explicit selection for later visits. The app waits for advancing video frames before displaying Live; a pending permission request can be cancelled. Place the plate inside the guide, then choose **Read live**.
 
 The blue detection box shows a plate the model has found. A confirmed reading requires three matching observations from fresh camera frames. The reader chooses a sharp plate crop and displays its characters in **What the camera read**. Pause scanning to compare the text with that crop and correct any errors.
 
@@ -62,6 +62,8 @@ Open https://ars-site-intelligence.nvnmysore.workers.dev/dashboard and sign in t
 Manage users and Change password are account controls rather than dashboard tabs. Passwords currently require at least eight characters. Microsoft/Google sign-in and automated email recovery are not active in this release. Contact the application administrator if the local ARS password is lost.
 
 ## Moving vehicles and practical limits
+
+The intended deployment is United States/Texas. Texas-style generated plate tests supplement the real plate regressions; actual Texas vehicles at the intended site still require acceptance testing.
 
 The reader now detects plates first, rejects poor crops, follows nearby plate positions and compares successive frames. This improves the software path for motion. It cannot reconstruct characters that a camera failed to capture sharply.
 

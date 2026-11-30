@@ -7,6 +7,7 @@ const browser=await chromium.launch({channel:'chrome',headless:!process.argv.inc
 try {
   const page=await browser.newPage({viewport:{width:1440,height:1100}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const health=await(await page.request.get(base+'/api/health')).json();expect(health.version).toBe('0.5.1');
   await page.goto(base+'/camera');
   await expect(page.locator('#auth-screen')).toHaveCount(0);
   await expect(page.locator('#camera-start')).toBeVisible();

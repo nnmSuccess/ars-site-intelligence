@@ -1,4 +1,4 @@
-# ARS Site Intelligence v0.5.0
+# ARS Site Intelligence v0.5.1
 
 Live laptop camera preview, dedicated plate detection, on-device recognition, human review and durable vehicle-event history. Source history includes the recovered November 15 v0.3.0 application. The existing Cloudflare URL remains the maintained deployment target.
 
@@ -6,14 +6,14 @@ Live laptop camera preview, dedicated plate detection, on-device recognition, hu
 
 - Public camera reader: https://ars-site-intelligence.nvnmysore.workers.dev/camera
 - Dashboard and authenticated Save: https://ars-site-intelligence.nvnmysore.workers.dev/dashboard?view=camera
-- Operator guide: [PDF](docs/ARS-Site-Intelligence-User-Guide.pdf), [Markdown](docs/USER-GUIDE.md)
+- Operator guide: [PDF](docs/ARS-Site-Intelligence-User-Guide-v0.5.1.pdf), [Markdown](docs/USER-GUIDE.md)
 - Deployment and recovery: [DEPLOYMENT.md](DEPLOYMENT.md), [docs/ROLLBACK.md](docs/ROLLBACK.md)
 
 Camera preview, plate recognition and correction require no sign-in. Saved records, CSV, alerts and administration require an account. The public reader cannot save events or read database records. Microsoft/Google sign-in and email password recovery are not enabled; the earlier recovery experiment remains paused outside this release.
 
 ## Plate detection and moving frames
 
-1. Start the laptop camera and allow the browser's camera permission. Microphone access is disabled.
+1. Start the laptop camera and allow the browser's camera permission. Check the active camera name; use the dropdown if a different device opens. An explicit camera selection is remembered on this browser. Live status requires advancing video frames; a pending request can be cancelled. Microphone access is disabled.
 2. Keep the plate inside the capture zone; drag the zone while scanning is paused to select one vehicle lane.
 3. Choose **Read live**. The detector finds license plates before character recognition runs. Small, low-contrast and blurred plate crops are rejected. Comparable plates from multiple vehicles require a narrower zone.
 4. The reader compares fresh observations from the same tracked region. It requires three agreeing, sufficiently confident readings before displaying a confirmed camera reading. It selects a sharp crop from the current observations.
@@ -21,7 +21,7 @@ Camera preview, plate recognition and correction require no sign-in. Saved recor
 
 **Read detected plate** performs a bounded fresh-frame scan and then pauses. A detected plate whose text remains uncertain can be reviewed manually; scenes without a detected plate do not become captures. Sample and photo tests are labeled separately and use the same detector and recognizer.
 
-The v0.5.0 pipeline uses the MIT-licensed **YOLOv9-t 512 license-plate detector** and **CCT-S v2 global plate recognizer**, running in a dedicated ONNX Runtime Web worker. Assets are self-hosted; camera pixels never go to a model provider. Cross-origin isolation enables up to four WASM threads where supported, with a one-thread fallback. Asset sources, sizes, hashes and licenses are recorded in `licenses/alpr-assets.json`. Upstream confirms that OCR code and weights are MIT: https://github.com/ankandrew/fast-plate-ocr/issues/98.
+The v0.5.1 pipeline uses the MIT-licensed **YOLOv9-t 512 license-plate detector** and **CCT-S v2 global plate recognizer**, running in a dedicated ONNX Runtime Web worker. Assets are self-hosted; camera pixels never go to a model provider. Cross-origin isolation enables up to four WASM threads where supported, with a one-thread fallback. Asset sources, sizes, hashes and licenses are recorded in `licenses/alpr-assets.json`. Upstream confirms that OCR code and weights are MIT: https://github.com/ankandrew/fast-plate-ocr/issues/98.
 
 PaddleOCR/Tesseract source and regression assets remain available for historical comparison and rollback. They are not an unrestricted fallback in the live scanner: failure of plate detection must not turn a person's clothing or background text into a capture.
 
@@ -35,7 +35,9 @@ Detection can still produce false positives or misses. Human review is required.
 
 Tests exercise real model inference on generated plates, upstream actual plate images, the private previously failing camera crop, person-only scenes and controlled moving video. They check rejection/crop boundaries, changes between plates, fresh-frame agreement, camera-stop races, persistence, duplicate protection and role access. See [VERIFICATION.md](VERIFICATION.md) for observed results and remaining acceptance work.
 
-Controlled replay is not a claim of field accuracy at any road speed. Motion blur, exposure, focus, viewing angle and plate pixel size limit recognition. Browser inference throughput varies by machine. Validate the actual entrance camera, lighting, plate styles and speeds before operational use. The recognizer supports Latin letters/digits with ten character slots; longer/non-Latin plates need further validation. The upstream training-region list does not list India, so Indian field performance must be independently established. The app does not operate a gate or infer travel direction.
+The target deployment is United States/Texas. Texas-style generated samples supplement the real plate regressions; actual Texas field validation remains required.
+
+Controlled replay is not a claim of field accuracy at any road speed. Motion blur, exposure, focus, viewing angle and plate pixel size limit recognition. Browser inference throughput varies by machine. Validate the actual entrance camera, lighting, plate styles and speeds before operational use. The recognizer supports Latin letters/digits with ten character slots; longer/non-Latin plates need further validation. The upstream model configuration includes United States; Texas field performance still requires independent validation. The app does not operate a gate or infer travel direction.
 
 ## Login and roles
 

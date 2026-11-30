@@ -1,5 +1,12 @@
 # Release history
 
+## 0.5.1 — November 29, 2026
+
+- Corrected camera selection: show the actual opened device, remember explicit choices on this browser, and restore that choice on later visits. The reported blank preview was resolved when the user selected Microsoft LifeCam Cinema instead of the default HD Webcam.
+- Wait for advancing video frames before showing Live. Allow cancellation while permission is pending, dispose of late streams, and provide specific device/startup errors.
+- Kept camera startup at the previously working resolution preferences without adding a frame-rate request. Recognition and plate-only capture remain unchanged.
+- Confirmed the target plate region is United States/Texas and updated operator guidance. Real road-speed/day/night acceptance remains separate.
+
 ## 0.5.0 — November 29, 2026
 
 - Replaced general scene OCR in the camera workflow with plate detection followed by specialized plate recognition.

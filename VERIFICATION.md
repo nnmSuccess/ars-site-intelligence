@@ -1,3 +1,26 @@
+# Verification record — v0.5.1
+
+Date: November 29, 2026 (America/Chicago).
+
+## Camera preview and selection repair
+
+The user reported Live status with a blank preview. Windows reported both an HD Webcam and Microsoft LifeCam Cinema. Selecting the LifeCam restored the preview, which the user confirmed. The application had left the selector on Default camera rather than displaying the device actually opened. It also did not retain an explicit camera choice across visits.
+
+The patch displays the active device name and dimensions, selects the actual device in the dropdown, stores only an explicitly selected device ID in this origin's localStorage, and restores it on later visits. No camera permission is granted automatically. Permission requests can be cancelled; a late stream is stopped. Playback and advancing-frame checks are bounded before Live appears, with device-specific recovery messages. Startup keeps the prior resolution preferences without the added frame-rate request. The detector/recognizer and plate-only capture policy are unchanged.
+
+## Verification
+
+- 62 Node checks passed. The Worker build and Cloudflare dry-run passed.
+- Complete Chromium/Firefox/WebKit browser run: 44 passed, 10 explicit Chromium-only video skips. A real canvas media-stream test covers two cameras, visible active identity, switching before frames arrive, rendered pixels, device restoration after reload and the correct requested device. All three engines exercise pending permission cancellation, late stream disposal, stalled playback and missing-frame recovery through injected media boundaries. Windows WebKit's native camera remains separately unverified.
+- Existing recognition, private failing crop, real plate photos, moving replay, person/blank rejection, correction/Save/reload, duplicate protection, alerts, filters, CSV, authentication and roles continue to pass.
+- The updated five-page guide was rendered and all pages visually inspected. The prior PDF remains preserved; the latest PDF is versioned v0.5.1 and linked from README.
+
+Target region is confirmed as United States/Texas. The existing recognizer configuration includes United States; no plate-format substitutions or expected-character guesses were added. Texas-style generated tests and the private known crop supplement the independent real-plate fixtures. These are not a measured Texas road-speed benchmark.
+
+The user's LifeCam preview confirmation is distinct from complete new-release hardware recognition/Save acceptance. Known-plate OCR feedback and actual entrance day/night/moving-vehicle acceptance remain separate. Source, rollback tags, the verified v0.5.0 bundle and the original checkout are preserved. There is no database schema or authentication-policy change.
+
+## Historical v0.5.0 verification
+
 # Verification record — v0.5.0
 
 Date: November 29, 2026 (America/Chicago).

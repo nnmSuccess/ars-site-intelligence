@@ -1,5 +1,9 @@
 # Rollback and workspace recovery
 
+## Previous release before the camera-selection repair
+
+Git tag `v0.5.0` points to the released source before v0.5.1. Its complete history bundle is `G:\AI\Site Intelligence\backups\ars-site-intelligence-v0.5.0.bundle`. The recorded production Worker version was `867413c7-5e1c-41bb-897c-78ce2964329a`, at 100 percent deployment. To undo only the camera-selection repair, restore this version/tag with the same verification steps below. Preserve D1.
+
 ## Preserved baseline
 
 The known working baseline before plate detection is Git commit `d20133857625daf37a1d9be4b5c25e75963eeb18`, preserved by annotated GitHub tag `rollback/pre-plate-detection-d201338`. The original `v0.4.0` release tag also remains intact.
