@@ -1,3 +1,15 @@
+# v0.5.0: plate detection and successive-frame recognition
+
+The current camera path uses YOLOv9-t512 to detect license plates and CCT-Sv2 to recognize only those crops. Both official upstream model/code licenses are MIT; weights are self-hosted and covered by the asset hash manifest. The page sends no images to an outside recognition provider.
+
+General document OCR was too willing to read unrelated lettering and did not provide plate tracking. The new worker rejects absent, too-small, blurred, low-contrast and ambiguous multi-plate scenes before recognition. It returns only a detected plate crop, never a full-scene still. The live reader requires three matching, fresh-frame observations associated with a nearby plate position. It expires lost tracks, clears stale text and never saves automatically. No expected plate string or character replacement table participates in inference.
+
+Recognition is not guaranteed: the recognizer has ten Latin letter/digit slots, and its published region list does not include India. Country-specific field validation is required. A quality threshold or repeated agreement can still accept a consistent wrong reading; human correction and explicit Save remain required. Camera blur cannot be repaired by swapping the OCR model.
+
+Regression tests use independent, real public plate images, a private failing crop supplied only through environment variables, blank/person-only scenes, controlled moving video, source changes, interrupted model loading and authenticated correction/Save. Test and acceptance results are recorded in VERIFICATION.md. The earlier full-frame capture/fallback descriptions below are historical and do not describe v0.5.0.
+
+## Historical v0.4.0 implementation
+
 # v0.4.0 primary model replacement
 
 A real printed temporary plate exposed a recognition failure in the recovered Tesseract-only reader. The replacement uses the official PaddleOCR.js 0.4.2 SDK with PP-OCRv5 mobile detector/recognizer and ONNX Runtime Web 1.31.1, all self-hosted. Two image views, geometric line joining, and a secondary Tesseract completeness check handle the tested font variations. No known plate string or character replacement table participates in inference.

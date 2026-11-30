@@ -8,7 +8,7 @@ async function sample(page){await page.locator('.camera-examples summary').click
 test('real OCR, correction, review, save, reload, alerts, filters and CSV',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await signIn(page);await sample(page);
   await expect(page.locator('#reviewed-plate')).toHaveValue('ARS204');
-  await expect(page.locator('#preprocessing-note')).toContainText('PaddleOCR');
+  await expect(page.locator('#preprocessing-note')).toContainText('CCT-S');
   const plate={chromium:'QA101CH',firefox:'QA102FF',webkit:'QA103WK'}[info.project.name];
   await page.locator('#reviewed-plate').fill(plate);
   await page.locator('#camera-save').click();await expect(page.locator('#camera-result')).not.toContainText('Saved');
@@ -25,7 +25,7 @@ test('real OCR, correction, review, save, reload, alerts, filters and CSV',async
 test('several uploaded plates use the real browser OCR engine',async({page})=>{
   await signIn(page);await page.locator('.camera-examples summary').click();
   for(const plate of ['ARS204','CON482','TX7129']){await page.locator('#camera-file').setInputFiles('test/fixtures/'+plate+'.png');await expect(page.locator('#camera-state')).toHaveText('LOCAL PHOTO');await page.locator('#crop-full').click();await page.locator('#camera-read').click();await expect(page.locator('#reviewed-plate')).toBeEnabled({timeout:60000});await expect(page.locator('#reviewed-plate')).toHaveValue(plate);}
-  await page.locator('#camera-file').setInputFiles('test/fixtures/blank.png');await page.locator('#camera-read').click();await expect(page.locator('#reviewed-plate')).toBeEnabled({timeout:60000});await expect(page.locator('#reviewed-plate')).toHaveValue('');
+  await page.locator('#camera-file').setInputFiles('test/fixtures/blank.png');await expect(page.locator('#camera-state')).toHaveText('LOCAL PHOTO');await page.locator('#camera-read').click();await expect(page.locator('#detection-status')).toContainText('no license plate detected',{timeout:60000});await expect(page.locator('#reviewed-plate')).toBeDisabled();await expect(page.locator('#reviewed-plate')).toHaveValue('');await expect(page.locator('#frame-snapshot')).toBeHidden();await expect(page.locator('#camera-save')).toBeDisabled();
 });
 test('permission denial clears samples and gives a recoverable error',async({page})=>{
   await page.addInitScript(()=>{Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{throw new DOMException('Test denied','NotAllowedError');}}});});await signIn(page);await sample(page);await page.locator('#camera-start').click();await expect(page.locator('#camera-state')).toHaveText('NO CAMERA');await expect(page.locator('#camera-message')).toContainText('permission was denied');await expect(page.locator('#camera-read')).toBeDisabled();await expect(page.locator('#reviewed-plate')).toHaveValue('');

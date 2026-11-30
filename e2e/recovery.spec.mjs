@@ -1,11 +1,12 @@
 import {test,expect} from '@playwright/test';
-test('OCR download failure preserves the frame for manual review and saving',async({page},info)=>{
-  await page.route('**/vendor/tesseract.min.js',route=>route.abort());
-  await page.route('**/vendor/paddle/**',route=>route.abort());
+test('detector download failure fails closed without retaining or saving a scene',async({page})=>{
+  await page.route('**/vendor/alpr/**',route=>route.abort());
   await page.goto('/dashboard?view=camera');await page.locator('#auth-email').fill('browser@ars.test');await page.locator('#auth-password').fill('browser-test-only-password-432!');await page.locator('#login-submit').click();await expect(page.locator('#auth-screen')).toBeHidden();
-  await page.locator('.camera-examples summary').click();await page.locator('#camera-sample').click();await page.locator('#camera-read').click();await expect(page.locator('#camera-message')).toContainText('enter the plate manually');
-  await page.locator('#reviewed-plate').fill('MANUAL12');await page.locator('#camera-reviewed').check();await page.locator('#camera-save').click();await expect(page.locator('#camera-result')).toContainText('Saved MANUAL12');
+  await page.locator('.camera-examples summary').click();await page.locator('#camera-sample').click();await page.locator('#camera-read').click();
+  await expect(page.locator('#camera-message')).toContainText('Detection unavailable',{timeout:60000});
+  await expect(page.locator('#reviewed-plate')).toBeDisabled();await expect(page.locator('#frame-snapshot')).toBeHidden();await expect(page.locator('#camera-save')).toBeDisabled();
 });
+
 test('an interrupted save retries the same observation once',async({page})=>{
   await page.goto('/dashboard?view=camera');await page.locator('#auth-email').fill('browser@ars.test');await page.locator('#auth-password').fill('browser-test-only-password-432!');await page.locator('#login-submit').click();await expect(page.locator('#auth-screen')).toBeHidden();
   await page.locator('.camera-examples summary').click();await page.locator('#camera-sample').click();await page.locator('#camera-read').click();await expect(page.locator('#reviewed-plate')).toBeEnabled({timeout:60000});await page.locator('#camera-reviewed').check();
