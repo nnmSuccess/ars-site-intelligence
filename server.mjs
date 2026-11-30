@@ -1,10 +1,10 @@
 import http from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { openDatabase } from './lib/sqlite.mjs';
-import { handleApi, SECURITY,assetSecurity } from './lib/app.mjs';
 import { createAssetBinding } from './lib/assets.mjs';
 import { bootstrapAdmin } from './lib/auth.mjs';
+import worker from './worker.mjs';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 const host=process.env.HOST||'127.0.0.1', port=Number(process.env.PORT||4317);
@@ -19,11 +19,8 @@ const server=http.createServer(async (incoming,out)=>{
     if(![`${host}:${port}`,`localhost:${port}`,`127.0.0.1:${port}`].includes(incoming.headers.host)){out.writeHead(403);out.end('Invalid host');return;}
     const options={method:incoming.method,headers:incoming.headers};
     if(!['GET','HEAD'].includes(incoming.method)){options.body=incoming;options.duplex='half';}
-    const req=new Request(new URL(incoming.url,origin),options); const path=new URL(req.url).pathname;
-    let res;
-    if(path.startsWith('/api/'))res=await handleApi(req,env);
-    else if(['GET','HEAD'].includes(req.method)){const asset=await assets.fetch(req);res=new Response(asset.body,asset);for(const[key,value]of Object.entries(assetSecurity(path)))res.headers.set(key,value);}
-    else res=new Response('Not found',{status:404});
+    const req=new Request(new URL(incoming.url,origin),options);
+    const res=await worker.fetch(req,{...env,ASSETS:assets});
     out.writeHead(res.status,Object.fromEntries(res.headers));out.end(Buffer.from(await res.arrayBuffer()));
   }catch(e){console.error(e.message);out.writeHead(500);out.end('Server error');}
 });

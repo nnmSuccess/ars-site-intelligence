@@ -8,7 +8,7 @@ for await(const line of lines){
  const browser=await chromium.launch({headless:true});
  try{
   const context=await browser.newContext(),page=await context.newPage();page.setDefaultTimeout(30000);
-  await page.goto(base+'/camera');await page.locator('#auth-email').fill(email);await page.locator('#auth-password').fill(password);await page.locator('#login-submit').click();await page.locator('#auth-screen').waitFor({state:'hidden'});
+  await page.goto(base+'/dashboard?view=camera');await page.locator('#auth-email').fill(email);await page.locator('#auth-password').fill(password);await page.locator('#login-submit').click();await page.locator('#auth-screen').waitFor({state:'hidden'});
   await page.reload();await page.locator('#auth-screen').waitFor({state:'hidden'});
   const data=await(await context.request.get(base+'/api/events?q='+plate)).json(),event=data.events.find(e=>e.source_kind==='webcam-poc'&&e.plate===plate);
   if(!event)throw new Error('Reviewed hardware event was not found in the production API.');

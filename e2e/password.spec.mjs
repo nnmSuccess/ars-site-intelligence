@@ -9,7 +9,7 @@ test('eight-character account creation, password change and subsequent login wor
     await page.locator('#login-submit').click();
     await expect(page.locator('#auth-screen')).toBeHidden();
   };
-  await page.goto('/camera');
+  await page.goto('/dashboard?view=camera');
   await signIn('browser@ars.test','browser-test-only-password-432!');
   await page.locator('#manage-users').click();
   await expect(page.locator('#account-form [name="password"]')).toHaveAttribute('minlength','8');

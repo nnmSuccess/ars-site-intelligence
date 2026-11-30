@@ -6,7 +6,7 @@ import { plateCandidates } from '../public/plate-utils.mjs';
 
 // Execute the shipped camera module with controlled media/DOM boundaries. This tests
 // source ownership and asynchronous races; it does not claim real-browser video QA.
-function lab(){
+function lab(cameraOnly=false){
  const nodes=new Map(),timers=new Map(),recognized=[],posts=[];let timerId=0;
  class Element{
   constructor(id){this.id=id;this.value='';this.hidden=false;this.disabled=false;this.checked=false;this.textContent='';this.style={};this.handlers={};this._pixels='';this.files=[];this.readyState=4;this.paused=false;this.currentTime=0;this.videoWidth=1280;this.videoHeight=720;this.naturalWidth=1000;this.naturalHeight=560;}
@@ -24,7 +24,7 @@ function lab(){
  const media={getUserMedia:async()=>stream,enumerateDevices:async()=>[{kind:'videoinput',deviceId:'webcam-1',label:track.label}]};
  const worker={async setParameters(){},async recognize(canvas){recognized.push(canvas._pixels);return {data:{text:canvas._pixels,confidence:92}};},async terminate(){}};
  const Tesseract={createWorker:async()=>worker};
- const document={querySelector:s=>node(s.slice(1)),addEventListener(){},dispatchEvent(){},hidden:false};
+ const document={body:{dataset:{cameraOnly:String(cameraOnly)}},querySelector:s=>node(s.slice(1)),addEventListener(){},dispatchEvent(){},hidden:false};
  const sandbox={document,navigator:{mediaDevices:media},window:{Tesseract,addEventListener(){}},Tesseract,plateCandidates,readPlatePixels:async(worker,image)=>{const {data}=await worker.recognize(image);const candidate=plateCandidates(data.text)[0]||'';return {candidate,text:data.text,confidence:data.confidence,accepted:!!candidate&&data.confidence>=60,alternatives:[],attempts:[{variant:'test media boundary',text:data.text,confidence:data.confidence}],angleDegrees:0,regionFound:false};},console,crypto,URL,Blob,CustomEvent:class{},Option:class{},location:{origin:'https://ars.test'},setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),fetch:async(...args)=>{posts.push(args);throw new Error('Unexpected save');}};
  sandbox.readPaddlePixels=(image,report,isCurrent)=>sandbox.readPlatePixels(worker,image,report,isCurrent);sandbox.stopPaddle=()=>{};
  vm.runInNewContext(readFileSync('public/camera.mjs','utf8').replace(/^import[^\n]+\n/gm,''),sandbox);
@@ -64,4 +64,7 @@ test('paused or stalled video produces no OCR instead of returning sample or las
 
 test('weak OCR is shown as needing review rather than a claimed plate reading',async()=>{
  const l=lab();await l.click('camera-start');l.worker.recognize=async()=>({data:{text:'WRONG123',confidence:15}});await l.click('camera-read');assert.equal(l.node('camera-reading').textContent,'No reliable reading · review needed');assert.match(l.node('ocr-candidates').textContent,/Possible OCR: WRONG123/);assert.equal(l.posts.length,0);
+});
+test('public camera keeps recognition and correction available but cannot submit events',async()=>{
+ const l=lab(true);await l.click('camera-start');l.node('camera-video')._pixels='ABC1234';await l.click('camera-read');assert.equal(l.node('reviewed-plate').value,'ABC1234');assert.equal(l.node('reviewed-plate').disabled,false);assert.equal(l.node('camera-save').disabled,true);l.node('camera-reviewed').checked=true;for(const submit of l.node('camera-save-form').handlers.submit)await submit({preventDefault(){}});assert.equal(l.posts.length,0);
 });

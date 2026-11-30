@@ -8,9 +8,10 @@ export default {
       return handleApi(req, env);
     }
     if (!['GET','HEAD'].includes(req.method)) return new Response('Method not allowed', {status:405,headers:SECURITY});
-    // Fetch the root asset internally. /index.html triggers the asset service's
-    // canonical redirect to /, which would discard the camera deep link.
-    if (url.pathname === '/camera' || url.pathname === '/camera/') url.pathname = '/';
+    // Use extensionless asset paths to avoid canonical redirects. The public
+    // camera uses the same OCR module; dashboard APIs still require a session.
+    if (['/','/camera','/camera/'].includes(url.pathname)) url.pathname = '/camera-test';
+    else if (['/dashboard','/dashboard/'].includes(url.pathname)) url.pathname = '/';
     const asset = await env.ASSETS.fetch(new Request(url, req));
     const response = new Response(asset.body, asset);
     for (const [key,value] of Object.entries(assetSecurity(url.pathname))) response.headers.set(key,value);
