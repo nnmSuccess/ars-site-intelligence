@@ -1,62 +1,87 @@
-# ARS Site Intelligence v0.4.0
+# ARS Site Intelligence v0.5.0
 
-Restored from the actual November 15, 2026 v0.3.0 source, not the simplified dashboard reconstruction. The recovered Site HEAD is `62cb2f84123a6661db7df488da61590a0b02d8b0`. GitHub is the maintained source of truth: https://github.com/nnmSuccess/ars-site-intelligence.
+Live laptop camera preview, dedicated plate detection, on-device recognition, human review and durable vehicle-event history. Source history includes the recovered November 15 v0.3.0 application. The existing Cloudflare URL remains the maintained deployment target.
 
-## Camera workflow
+## Open the application
 
-1. Sign in and open `/camera` in a full browser on HTTPS or localhost.
-2. Select **Start laptop camera** and allow browser camera permission. Video only; no microphone. Choose the laptop camera in the selector.
-3. Keep the plate inside the guide; drag to adjust the region. **Capture one camera frame** freezes a frame for OCR while preview continues. **Read live** repeatedly reads fresh frames; pause it before review.
-4. Review the frozen crop and raw OCR. Correct every character, choose Entry or Exit, check the review box, then **Save reviewed test event**.
-5. Open event history. Search, dates, movement, classification, source filters, unknown alerts and CSV use the same server database. Saved events survive reload and server restart. Retry uses the same observation ID; conflicting retries return 409.
+- Public camera reader: https://ars-site-intelligence.nvnmysore.workers.dev/camera
+- Dashboard and authenticated Save: https://ars-site-intelligence.nvnmysore.workers.dev/dashboard?view=camera
+- Operator guide: [PDF](docs/ARS-Site-Intelligence-User-Guide.pdf), [Markdown](docs/USER-GUIDE.md)
+- Deployment and recovery: [DEPLOYMENT.md](DEPLOYMENT.md), [docs/ROLLBACK.md](docs/ROLLBACK.md)
 
-The primary recognizer is self-hosted PaddleOCR PP-OCRv5, using an on-device detector and recognition model in a dedicated browser worker. It compares the detected text row with a second view that suppresses red border decoration. Detected character fragments join by row geometry. Tesseract remains a secondary completeness check when the primary result omits visible characters or the primary runtime is unavailable. The first reading loads roughly 45 MiB of local model/runtime assets; later frames reuse the initialized worker. Uncertain results remain suggestions. OCR-download failures allow manual entry from the captured frame. No image or video is uploaded; reviewed plate text, raw OCR, score, timestamp and correction metadata are stored. Direction is chosen by the operator.
+Camera preview, plate recognition and correction require no sign-in. Saved records, CSV, alerts and administration require an account. The public reader cannot save events or read database records. Microsoft/Google sign-in and email password recovery are not enabled; the earlier recovery experiment remains paused outside this release.
 
-Sample/photo tests are explicitly labeled. General OCR on guided crops does not establish unattended outdoor, moving-vehicle or night-time plate accuracy. Physical site-camera integration remains unverified.
+## Plate detection and moving frames
+
+1. Start the laptop camera and allow the browser's camera permission. Microphone access is disabled.
+2. Keep the plate inside the capture zone; drag the zone while scanning is paused to select one vehicle lane.
+3. Choose **Read live**. The detector finds license plates before character recognition runs. Small, low-contrast and blurred plate crops are rejected. Comparable plates from multiple vehicles require a narrower zone.
+4. The reader compares fresh observations from the same tracked region. It requires three agreeing, sufficiently confident readings before displaying a confirmed camera reading. It selects a sharp crop from the current observations.
+5. Pause scanning, check every character against the retained plate crop, and correct the text. Signed-in operators/admins may check the review box and Save.
+
+**Read detected plate** performs a bounded fresh-frame scan and then pauses. A detected plate whose text remains uncertain can be reviewed manually; scenes without a detected plate do not become captures. Sample and photo tests are labeled separately and use the same detector and recognizer.
+
+The v0.5.0 pipeline uses the MIT-licensed **YOLOv9-t 512 license-plate detector** and **CCT-S v2 global plate recognizer**, running in a dedicated ONNX Runtime Web worker. Assets are self-hosted; camera pixels never go to a model provider. Cross-origin isolation enables up to four WASM threads where supported, with a one-thread fallback. Asset sources, sizes, hashes and licenses are recorded in `licenses/alpr-assets.json`. Upstream confirms that OCR code and weights are MIT: https://github.com/ankandrew/fast-plate-ocr/issues/98.
+
+PaddleOCR/Tesseract source and regression assets remain available for historical comparison and rollback. They are not an unrestricted fallback in the live scanner: failure of plate detection must not turn a person's clothing or background text into a capture.
+
+## Capture privacy and data
+
+The live preview shows the camera's scene. The app samples the selected zone transiently to locate a plate; it retains only a detected plate crop for review. When no plate is found, character OCR is not run and no new still is retained. Old results expire when the track is lost. Full-scene snapshots and security-video recording are disabled in plate-only mode. There is no face recognition.
+
+Detection can still produce false positives or misses. Human review is required. Public browsing does not upload images or create records. Authenticated Save sends reviewed text, original recognition, model score, source and timestamp; images are not stored in D1. Direction is selected by the operator. Exact retries are deduplicated and changed retries conflict.
+
+## What the tests establish
+
+Tests exercise real model inference on generated plates, upstream actual plate images, the private previously failing camera crop, person-only scenes and controlled moving video. They check rejection/crop boundaries, changes between plates, fresh-frame agreement, camera-stop races, persistence, duplicate protection and role access. See [VERIFICATION.md](VERIFICATION.md) for observed results and remaining acceptance work.
+
+Controlled replay is not a claim of field accuracy at any road speed. Motion blur, exposure, focus, viewing angle and plate pixel size limit recognition. Browser inference throughput varies by machine. Validate the actual entrance camera, lighting, plate styles and speeds before operational use. The recognizer supports Latin letters/digits with ten character slots; longer/non-Latin plates need further validation. The upstream training-region list does not list India, so Indian field performance must be independently established. The app does not operate a gate or infer travel direction.
 
 ## Login and roles
 
-`/` and `/camera` open the laptop camera reader without sign-in. Preview, capture, real OCR, review/correction and local clip downloads use the same camera module as the authenticated app. Public camera testing does not save events or load database records. Open `/dashboard?view=camera` to sign in for Save, history, alerts, CSV and administration.
+- Viewer: read dashboard/history/alerts and export CSV.
+- Operator: viewer permissions plus reviewed camera Save, simulation and alert acknowledgement.
+- Administrator: operator permissions plus vehicle registration, demo seeding and user management.
 
-- **Viewer:** dashboard, history, filters, alerts and CSV; no event writes.
-- **Operator:** viewer permissions plus camera Save, simulation and alert acknowledgement.
-- **Admin:** operator permissions plus vehicle registration, demo seeding and user management.
+The server enforces every permission and ignores spoofed identity headers. Passwords of 8–256 characters use salted PBKDF2-SHA256. Opaque sessions are hashed in D1, expire after 12 hours, and use HttpOnly/SameSite cookies with Secure on HTTPS. Writes require the same origin and dashboard request header. Login attempts are rate limited. Disabled users lose access; changing a password revokes sessions; the last enabled administrator cannot be disabled/demoted.
 
-All API permissions are enforced on the server. A forged Sites identity header grants no access. Passwords use salted PBKDF2-SHA256; sessions are opaque, hashed in the database, expire after 12 hours and use HttpOnly/SameSite cookies, Secure on HTTPS. Writes require matching Origin and the dashboard request header. Login attempts are rate limited. Disabling or changing a user's role affects existing sessions. Password change revokes every session. The last enabled administrator cannot be disabled or demoted.
+## Active Windows workspace and rollback copies
 
-Admin: **Manage users** creates accounts and changes roles/enabled state. All signed-in users can **Change password**.
+- Active Codex checkout: `G:\AI\Site Intelligence\workspace`.
+- Git common repository/history: `G:\AI\Site Intelligence\ars-site-intelligence`.
+- Pre-change bundle: `G:\AI\Site Intelligence\backups\ars-site-intelligence-d201338-before-detection.bundle`.
+- GitHub rollback tag: `rollback/pre-plate-detection-d201338`.
+- The former C: source checkout is retained as a rollback copy. The existing Word notes on G: were not replaced.
 
-## Run locally
+The G: drive maps to the Synology NAS. Its symlink restrictions affect npm packages, so build dependencies use the local per-user cache at `%USERPROFILE%\.cache\ars-site-intelligence\dependencies`. Code, Git history and build outputs remain on G:. `scripts/nas-dependencies.mjs` is an explicit Node loader bridge; normal Linux/Cloudflare builds do not load it. Local SQLite should also stay in a local cache, rather than on an SMB share.
 
-Requires Node 24.2+. Start needs no dependency install because browser OCR assets are tracked.
+On this workstation:
 
-Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (8+ characters) in the server process environment, then run `node server.mjs`. Open http://127.0.0.1:4317/camera. The first administrator is created only if the users table is empty. Remove the bootstrap environment values after provisioning. An ignored `.env` is supported; see `.env.example`.
+```powershell
+Set-Location 'G:\AI\Site Intelligence\workspace'
+# Once, or after changing locked dependencies:
+pwsh -File scripts/setup-nas.ps1
+pwsh -File scripts/run-on-nas.ps1 -Task dev
+pwsh -File scripts/run-on-nas.ps1 -Task test
+pwsh -File scripts/run-on-nas.ps1 -Task browser
+```
 
-SQLite persists at `data/ars.sqlite` (override `DB_PATH`). The server binds only to loopback. `ARS_LOCAL_TRUSTED=1` is an explicit local developer bypass and must remain off for acceptance testing. No default production password or automatic sample records are shipped. Administrators can simulate events or call `/api/demo/seed` for labeled demo data.
-
-## Tests
+On a conventional local filesystem or CI:
 
 ```text
 pnpm install --frozen-lockfile
 pnpm test
 python scripts/create-test-video.py
-pnpm exec playwright install chromium firefox webkit
+pnpm exec playwright install
 pnpm test:e2e
-pnpm exec wrangler deploy --dry-run
 ```
 
-To rebuild the pinned OCR browser assets, run `pnpm vendor:paddle`. The video fixture generator uses Pillow and Windows Arial. On other systems supply the font path in that helper or use equivalent generated Y4M. Browser tests cover Chromium, Firefox and WebKit. File-backed continuous fake-video testing is Chromium-specific; it is explicitly skipped on the other engines. Tests use temporary SQLite databases and never production credentials. Playwright reports and traces are ignored.
+The NAS setup accepts `-Pnpm <full-command-path>` if pnpm is not on PATH. Browser tests also require the generated fake-video fixture and installed Playwright browsers; reuse a local `PLAYWRIGHT_BROWSERS_PATH` if necessary.
 
-**Actual laptop webcam acceptance is separate:** a person must allow the camera and hold a known plate in front of the real device. Synthetic images or fake video do not satisfy that acceptance. See `VERIFICATION.md` for observed results and outstanding checks.
+Requires Node 24.2+. Browser test fixtures use Pillow/Arial; physical-camera testing is separate. The public camera can be tested locally without an account. To create the first local administrator, supply `ADMIN_EMAIL` and `ADMIN_PASSWORD` through the process environment. Remove bootstrap values afterward. Do not commit credentials or enable `ARS_LOCAL_TRUSTED=1` in production.
 
-## Cloudflare deployment
+## Deploy
 
-Target: https://ars-site-intelligence.nvnmysore.workers.dev
+`pnpm deploy` resolves the existing production D1 binding, applies additive migrations, and deploys `worker.mjs` with `public/` assets. On the NAS, use the corresponding launcher task. Production database `DB` and the branch-preview database are separate. This release adds no schema migration. Existing saved events and user accounts are preserved.
 
-`worker.mjs` serves the API and security headers. Cloudflare's static-assets service serves the self-hosted OCR files without inflating Worker code. `wrangler.jsonc` retains the existing Worker name and declares D1 binding `DB`. `pnpm deploy` resolves or creates the named account database, records its returned ID, applies additive migrations, then deploys. It refuses a mismatch with an already configured database ID.
-
-Run `pnpm exec wrangler login` first. Bootstrap `ADMIN_EMAIL` and `ADMIN_PASSWORD` through Wrangler's secret input, never source or shell arguments. Remove bootstrap secrets after the first account is created; the database keeps the password hash. Keep the returned D1 ID in source. Subsequent deployments keep the same database. The original private Sites database is separate and is not silently migrated to Cloudflare.
-
-For a Workers Git integration, use the locked pnpm install and `pnpm deploy`, then verify `/api/health` reports `0.4.0` and run the live browser workflow. The OCR worker has a separate, tightly scoped policy for OpenCV-generated invokers; the application page retains its strict script policy. All model inference and pixels remain local. A push alone is not deployment evidence. Migrations and deployments require authenticated Cloudflare access. Never deploy the old gateway-header trust model to workers.dev.
-
-`INGEST_API_KEY` is optional and separate from dashboard login; external ingest stays disabled without a 32+ character key. See `API.md`, `DEPLOYMENT.md`, and `THIRD-PARTY-NOTICES.md`.
+GitHub remains the source of truth. Deploy only a tested commit, verify the live reader in a real browser, and record actual hardware/field acceptance separately. Rollback changes code; it does not require deleting vehicle history.

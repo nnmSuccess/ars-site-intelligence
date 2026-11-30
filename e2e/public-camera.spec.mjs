@@ -10,7 +10,7 @@ test('public camera reads and corrects plates without login or database access',
   await page.locator('#camera-sample').click();
   await page.locator('#camera-read').click();
   await expect(page.locator('#reviewed-plate')).toHaveValue('ARS204',{timeout:60000});
-  await expect(page.locator('#preprocessing-note')).toContainText('PaddleOCR');
+  await expect(page.locator('#preprocessing-note')).toContainText('CCT-S');
   await page.locator('#reviewed-plate').fill('EDIT1234');
   await expect(page.locator('#reviewed-plate')).toHaveValue('EDIT1234');
   await expect(page.locator('#camera-save')).toBeDisabled();

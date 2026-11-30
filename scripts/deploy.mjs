@@ -1,7 +1,9 @@
+import {createRequire} from 'node:module';
+import {dirname,join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync} from 'node:fs';
 // Resolve the account's existing database before migrations; never invent a resource ID.
-const cli = 'node_modules/wrangler/bin/wrangler.js';
+const cli = join(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')),'bin/wrangler.js');
 const run = (args, capture=false) => {
   const result=spawnSync(process.execPath,[cli,...args],{stdio:capture?['ignore','pipe','inherit']:'inherit',encoding:'utf8',env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
   if(result.status!==0)throw new Error(`Wrangler ${args[0]} failed (${result.status}).`);

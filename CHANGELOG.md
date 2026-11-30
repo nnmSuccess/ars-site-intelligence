@@ -1,0 +1,21 @@
+# Release history
+
+## 0.5.0 — November 29, 2026
+
+- Replaced general scene OCR in the camera workflow with plate detection followed by specialized plate recognition.
+- Added sharpness/contrast/size checks, plate tracking, fresh-frame agreement and expired-reading protection for motion.
+- Retained only detected plate crops; disabled full-scene stills/clips. No plate means no character OCR or new capture.
+- Preserved human review, correction, authenticated Save, duplicate protection, dashboard, alerts, filters and CSV.
+- Fixed photo readiness and stop-during-model-load races. Added real plate/person fixtures and controlled moving-video regressions across the supported test engines.
+- Moved active development and Git history to G:, with an SSD dependency cache for NAS compatibility. Preserved the former source, a complete Git bundle, the old release tag and a named rollback tag.
+- Added the camera/dashboard user guide, PDF, deployment guidance and rollback instructions.
+
+No database schema change. This is a guided camera evaluation release; real entrance speed, weather, plate styles and day/night performance require field acceptance. Microsoft/Google SSO and automatic email recovery remain unconfigured.
+
+## 0.4.0 — November 29, 2026
+
+Restored the original camera-enabled application and merged the recovered November 15 source history. Added durable reviewed events, authentication/roles and self-hosted PaddleOCR. Verified a real laptop webcam reading and Save. Later changes reduced the password minimum to eight characters and opened the camera-only page while keeping database operations protected. Baseline public-camera commit: `d201338`.
+
+## 0.3.0 — recovered November 15 source
+
+Original ARS Site Intelligence camera/dashboard implementation. Recovered source and ancestry are preserved in Git; see VERIFICATION.md.

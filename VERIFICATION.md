@@ -1,3 +1,31 @@
+# Verification record — v0.5.0
+
+Date: November 29, 2026 (America/Chicago).
+
+## Observed automated results
+
+- 62/62 Node tests passed. These cover detector preprocessing and crop bounds, score/class rejection, quality checks, exact character decoding without substitutions, fresh-frame consensus, lost/changed plate tracks, worker crop-only/no-plate policy, model asset hashes, database persistence/deduplication, authentication/roles and scoped worker security headers. Earlier Paddle/Tesseract tests remain as historical regressions.
+- The complete browser run passed 34 tests with 8 explicit Chromium-only video skips on Firefox/WebKit. Actual model inference, three upstream real plate photographs, multiple generated plates, the private previously failing crop, person-only/blank scenes, recognition/correction/Save, reload, duplicate replay, search, alerts, filters, CSV, model-download errors, failed-Save retry, password change and viewer restrictions passed. Chromium additionally exercised controlled moving canvas video, changing plates, person scenes before/after the plate, continuous fake video, and camera stop during model initialization.
+- Testing found and fixed a photo readiness race visible in WebKit. A loading state now prevents reading the previous/not-yet-decoded photo. A former blank-image assertion was updated to require no capture, rather than permit manual entry without a detected plate.
+- The production Worker build and Cloudflare dry-run passed. All assets are below Cloudflare's per-file limit. Cross-origin isolation and the ALPR worker's scoped WASM/blob-worker policy were tested. The application page still disallows JavaScript eval.
+- The NAS build launcher works from G:. A complete pre-change Git bundle was verified, and the rollback tag was pushed. The five-page user-guide PDF was rendered and every page visually inspected.
+
+## Boundaries of this result
+
+The moving-video regression uses independent plate-image pixels translated through a canvas video stream. It is not real road footage or a measured vehicle-speed benchmark. Browser inference throughput varies by machine; observed warm Chromium samples on this workstation were approximately 0.2–0.4 seconds per analyzed zone, not a guaranteed frame rate.
+
+The private fixed crop is supplied via ARS_REAL_CROP/ARS_REAL_PLATE, remains ignored and is not distributed. No expected plate value is passed to the reader. The public negative fixture is NASA's public-domain astronaut photograph, with provenance in test/fixtures/alpr/sources.json. A person-only test is not a guarantee of zero detector false positives.
+
+Fresh v0.5.0 actual-camera and entrance field acceptance must be recorded separately. The v0.4.0 LifeCam acceptance below does not establish new-model hardware acceptance or performance on moving outdoor vehicles. The current recognizer has ten Latin letter/digit slots, and its upstream region list does not include India. Test the intended country's plates, lane, speed, angle and day/night conditions before operational reliance.
+
+No database schema migration was introduced. Authenticated review/Save and role access remain required for persistent records; the camera-only page remains public. Microsoft/Google SSO and automated email recovery are not active.
+
+## Release and live verification
+
+Production target: https://ars-site-intelligence.nvnmysore.workers.dev. The tested release is v0.5.0. Independent live deployment results are recorded after deployment; a local or preview test alone is not production acceptance.
+
+## Historical v0.4.0 verification
+
 # Verification record — v0.4.0
 
 Date: November 29, 2026 (America/Chicago).

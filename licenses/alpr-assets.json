@@ -1,0 +1,33 @@
+{
+  "detector": "YOLOv9-t 512 license plates",
+  "recognizer": "CCT-S v2 global",
+  "runtime": "onnxruntime-web@1.31.1",
+  "license": "MIT",
+  "weightsLicenseConfirmation": "https://github.com/ankandrew/fast-plate-ocr/issues/98",
+  "files": [
+    {
+      "file": "public/vendor/alpr/detector.onnx",
+      "url": "https://github.com/ankandrew/open-image-models/releases/download/assets/yolo-v9-t-512-license-plates-end2end.onnx",
+      "bytes": 7799480,
+      "sha256": "746fdd358ec110418775d7c9d8d07910d48b1a21471f92bf4421f6510d6daade"
+    },
+    {
+      "file": "public/vendor/alpr/recognizer.onnx",
+      "url": "https://github.com/ankandrew/fast-plate-ocr/releases/download/arg-plates/cct_s_v2_global.onnx",
+      "bytes": 5262230,
+      "sha256": "384bbbd2cea3ef54761d3df70822ef3a349ee1a112aeafddbe0e3ba06bc6e47b"
+    },
+    {
+      "file": "public/vendor/alpr/plate-config.yaml",
+      "url": "https://github.com/ankandrew/fast-plate-ocr/releases/download/arg-plates/cct_s_v2_global_plate_config.yaml",
+      "bytes": 1725,
+      "sha256": "0335c74a305173bb6f393efed0fde03cadeaa0b649ed8e19f431016d8232d0a6"
+    },
+    {
+      "file": "public/vendor/alpr/alpr-worker.js",
+      "source": "Bundled source in browser/alpr-worker.mjs with locked ONNX Runtime Web",
+      "bytes": 58890,
+      "sha256": "c3c0d35f1f529c59f6b112604387b061a300b4c04a9541b2ddf83b88da6c3108"
+    }
+  ]
+}

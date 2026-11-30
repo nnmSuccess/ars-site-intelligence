@@ -1,0 +1,26 @@
+[
+  {
+    "file": "vehicle.png",
+    "source": "https://raw.githubusercontent.com/ankandrew/fast-alpr/master/assets/test_image.png",
+    "license": "MIT upstream repository",
+    "sha256": "c154c3e0873fa35076ecf4f611d345c092450217fe75737b2a77183018218255"
+  },
+  {
+    "file": "plate1.png",
+    "source": "https://raw.githubusercontent.com/ankandrew/fast-plate-ocr/master/test/assets/test_plate_1.png",
+    "license": "MIT upstream repository",
+    "sha256": "672948ed215afed96f244d170237008e44a9562ac9b1d90d095f5bf4bd44baf2"
+  },
+  {
+    "file": "plate2.png",
+    "source": "https://raw.githubusercontent.com/ankandrew/fast-plate-ocr/master/test/assets/test_plate_2.png",
+    "license": "MIT upstream repository",
+    "sha256": "4fafff8be04b3b94d7a9a6ffa39c74a74fa9099ad8633f50db0886c9d4a18005"
+  },
+  {
+    "file": "no-plate-person.png",
+    "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.24.0/skimage/data/astronaut.png",
+    "license": "Public domain NASA image; scikit-image data documentation",
+    "sha256": "88431cd9653ccd539741b555fb0a46b61558b301d4110412b5bc28b5e3ea6cb5"
+  }
+]

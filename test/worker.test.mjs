@@ -25,3 +25,18 @@ test('OpenCV dynamic execution is confined to its dedicated worker policy',async
   const page=await worker.fetch(new Request('https://ars.test/'),{ASSETS});assert.ok(!page.headers.get('content-security-policy').includes("'unsafe-eval'"));
   const ocr=await worker.fetch(new Request('https://ars.test/vendor/paddle/plate-worker.js'),{ASSETS});assert.match(ocr.headers.get('content-security-policy'),/connect-src 'self' data:/);assert.match(ocr.headers.get('permissions-policy'),/camera=\(\)/);
 });
+
+test('plate worker has scoped WASM policy and cross-origin isolation without page JavaScript eval',async()=>{
+  const ASSETS={async fetch(){return new Response('asset');}};
+  const page=await worker.fetch(new Request('https://ars.test/camera'),{ASSETS});
+  assert.equal(page.headers.get('cross-origin-opener-policy'),'same-origin');
+  assert.equal(page.headers.get('cross-origin-embedder-policy'),'require-corp');
+  assert.ok(!page.headers.get('content-security-policy').includes("'unsafe-eval'"));
+  const response=await worker.fetch(new Request('https://ars.test/vendor/alpr/alpr-worker.js'),{ASSETS});
+  const policy=response.headers.get('content-security-policy');
+  assert.match(policy,/script-src 'self' 'wasm-unsafe-eval'/);
+  assert.match(policy,/worker-src 'self' blob:/);
+  assert.match(policy,/connect-src 'self';/);
+  assert.ok(!policy.includes("'unsafe-eval'"));
+  assert.match(response.headers.get('permissions-policy'),/camera=\(\)/);
+});
