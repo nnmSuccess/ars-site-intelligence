@@ -26,7 +26,7 @@ function controls(){
   $('#camera-live').disabled=connecting||!stream||busy&&mode==='idle';$('#camera-live').textContent=scanning?'Pause scanning':'Read live';
   $('#camera-read').disabled=connecting||!source||busy||scanning;
   $('#camera-read').textContent=source==='webcam'?'Read detected plate':source==='sample'?'Read synthetic sample':'Read selected photo';
-  $('#camera-file').disabled=connecting||busy||scanning;$('#camera-sample').disabled=connecting||busy||scanning;$('#camera-device').disabled=connecting||busy||scanning;
+  $('#camera-file').disabled=connecting||busy||scanning;$('#camera-sample').disabled=connecting||busy||scanning;$('#camera-device').disabled=connecting||(!autoMode&&(busy||scanning));
   $('#crop-reset').disabled=busy||scanning;$('#crop-full').disabled=busy||scanning;
   $('#reviewed-plate').disabled=!capture||scanning;$('#camera-reviewed').disabled=!capture||scanning;$('#camera-direction').disabled=!!savePayload||scanning;
   $('#camera-save').disabled=cameraOnly||!capture||scanning||busy||!!savePayload?.saved;
@@ -234,9 +234,9 @@ if(autoMode){
   $('#camera-start').textContent='Restart camera';
   $('#camera-save-form').hidden=true;$('#camera-read').hidden=true;document.querySelector('.camera-examples').hidden=true;
   $('#camera-live').textContent='Pause scanning';
-  const boot=()=>{if(autoBooted||!['admin','operator'].includes(document.body.dataset.role))return;autoBooted=true;start();};
+  const boot=()=>{if(!['admin','operator'].includes(window.ARS_USER?.role))return;autoBooted=true;if(autoArmed&&!stream&&!connecting&&!$('#camera-view').hidden)start();};
   document.addEventListener('ars:authenticated',boot);
   if(document.body.dataset.role)boot();
-  const resume=()=>{if(autoBooted&&autoArmed&&!document.hidden&&!$('#camera-view').hidden&&!stream&&!connecting)start();};
+  const resume=()=>{if(autoBooted&&autoArmed&&['admin','operator'].includes(window.ARS_USER?.role)&&!document.hidden&&!$('#camera-view').hidden&&!stream&&!connecting)start();};
   document.addEventListener('visibilitychange',resume);document.addEventListener('ars:page',resume);
 }
