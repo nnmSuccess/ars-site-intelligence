@@ -1,3 +1,27 @@
+# Verification record — v0.5.3 demo candidate
+
+Date: November 30, 2026 (America/Chicago).
+
+## Rehearsal finding and repair
+
+The signed-in production rehearsal displayed actual Microsoft LifeCam Cinema video at 1280 × 720 and a complete eight-character model reading matching the user's known printed plate. The reported trailing-character failure is intermittent rather than resolved as a general accuracy result. Human review remains required.
+
+The rehearsal exposed a separate lifecycle defect: hiding the page stopped the camera and cleared the unsaved captured crop. The patch stops the stream while retaining an existing detected plate crop, correction and Save state. Returning does not restart camera access. Page close/reload cleanup and explicit navigation behavior remain as before. This is the only application behavior change in v0.5.3; detector, recognizer, database schema and authentication policy are unchanged.
+
+## Fresh checks
+
+- 64 Node checks passed; Worker build and Cloudflare dry-run passed.
+- The complete v0.5.2 baseline browser run passed 45 cases with 12 explicit video skips. After the lifecycle repair, the full v0.5.3 candidate run passed 46 cases with 14 explicit Chromium-only video skips on Firefox/WebKit. The new real-browser case checks capture, camera-track shutdown on backgrounding, crop/correction retention, explicit review/Save and reload persistence. Native Windows WebKit webcam acceptance remains separate.
+- Production v0.5.2 source matched GitHub main before this repair. Independent production Chrome checks passed sample and real-photo OCR, correction, person-only rejection and unauthenticated access restrictions.
+- The user signed into a dedicated production Chrome rehearsal. The agent then verified real sample OCR, a clearly labeled sample correction/Save, exact duplicate replay, reload, filtered history and source-labeled CSV. A separate read-only D1 query confirmed the original recognition and correction audit on that sample record. No passwords or session tokens were read or printed.
+- Pre-demo procedure is recorded in docs/DEMO-CHECKLIST.md. Publication gates are a green GitHub/Cloudflare build, independent live Chrome checks, matching deployed code, and a final signed-in rehearsal. The demo freeze tag identifies the source selected after those checks.
+
+## Acceptance scope
+
+The demo is assisted plate capture with human correction and persistent event history. A fresh complete real-camera reading is evidence for that observed frame, not a measured Texas traffic accuracy rate. Moving-road/day/night performance remains outside this acceptance. Existing version tags, full-history backups, user accounts and events are preserved.
+
+## Historical v0.5.2 verification
+
 # Verification record — v0.5.2
 
 Date: November 30, 2026 (America/Chicago).

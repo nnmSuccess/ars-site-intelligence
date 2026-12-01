@@ -1,4 +1,4 @@
-# Deployment v0.5.2
+# Deployment v0.5.3
 
 The maintained target is the existing Cloudflare Worker `ars-site-intelligence`, served at https://ars-site-intelligence.nvnmysore.workers.dev. This deployment uses `worker.mjs`, assets in `public/`, and D1 `DB`. The recovered private Sites project is preserved separately; its source and database are not replaced by this deployment.
 
