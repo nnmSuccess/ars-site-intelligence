@@ -1,5 +1,11 @@
 # Release history
 
+## 0.5.3 — November 30, 2026
+
+- Fixed an acceptance-rehearsal failure where hiding the camera page stopped its stream and discarded the unsaved plate crop. The stream still stops, while the existing plate crop and correction remain available for review and Save. Camera access does not restart automatically.
+- Added a browser regression covering capture, background stop, crop/correction retention, explicit review, Save and reload persistence.
+- Prepared the assisted camera/review/Save demo checklist. Recognition remains subject to human review; real entrance speed/day/night acceptance is separate.
+
 ## 0.5.2 — November 30, 2026
 
 - Removed internal trailing padding from the readable OCR field and new saved OCR text. Model tokens remain explicitly labeled in expandable diagnostics; interior unknown slots appear as question marks and cannot become confirmed candidates.

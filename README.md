@@ -1,4 +1,4 @@
-# ARS Site Intelligence v0.5.2
+# ARS Site Intelligence v0.5.3
 
 Live laptop camera preview, dedicated plate detection, on-device recognition, human review and durable vehicle-event history. Source history includes the recovered November 15 v0.3.0 application. The existing Cloudflare URL remains the maintained deployment target.
 
@@ -6,6 +6,7 @@ Live laptop camera preview, dedicated plate detection, on-device recognition, hu
 
 - Public camera reader: https://ars-site-intelligence.nvnmysore.workers.dev/camera
 - Dashboard and authenticated Save: https://ars-site-intelligence.nvnmysore.workers.dev/dashboard?view=camera
+- Demo procedure: [docs/DEMO-CHECKLIST.md](docs/DEMO-CHECKLIST.md)
 - Operator guide: [PDF](docs/ARS-Site-Intelligence-User-Guide-v0.5.1.pdf), [Markdown](docs/USER-GUIDE.md)
 - Deployment and recovery: [DEPLOYMENT.md](DEPLOYMENT.md), [docs/ROLLBACK.md](docs/ROLLBACK.md)
 
@@ -29,7 +30,7 @@ The readable OCR field omits internal padding markers. Model tokens remain in th
 
 ## Capture privacy and data
 
-The live preview shows the camera's scene. The app samples the selected zone transiently to locate a plate; it retains only a detected plate crop for review. When no plate is found, character OCR is not run and no new still is retained. Old results expire when the track is lost. Full-scene snapshots and security-video recording are disabled in plate-only mode. There is no face recognition.
+The live preview shows the camera's scene. The app samples the selected zone transiently to locate a plate; it retains only a detected plate crop for review. When no plate is found, character OCR is not run and no new still is retained. Old results expire when the track is lost. Backgrounding the page stops the camera and keeps an already captured plate crop available for review and Save; it does not restart the camera automatically. Full-scene snapshots and security-video recording are disabled in plate-only mode. There is no face recognition.
 
 Detection can still produce false positives or misses. Human review is required. Public browsing does not upload images or create records. Authenticated Save sends reviewed text, original recognition, model score, source and timestamp; images are not stored in D1. Direction is selected by the operator. Exact retries are deduplicated and changed retries conflict.
 

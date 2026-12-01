@@ -202,7 +202,7 @@ $('#camera-save-form').addEventListener('submit',async event=>{
 for(const id of ['reviewed-plate','camera-direction'])$('#'+id).addEventListener('input',()=>{if(savePayload&&!savePayload.saved)$('#camera-result').textContent='Keep the reviewed values unchanged when retrying, or capture another plate.';});
 $('#camera-history').addEventListener('click',()=>document.dispatchEvent(new CustomEvent('ars:show-history')));
 document.addEventListener('ars:page',event=>{if(event.detail!=='camera')stopStream();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopStream();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopStream({retain:true});});
 window.addEventListener('pagehide',()=>{stopStream();stopAlpr();if(imageUrl)URL.revokeObjectURL(imageUrl);});
 if(cameraOnly){$('#camera-save').textContent='Sign in to save events';$('#camera-history').hidden=true;}
 zone();controls();
