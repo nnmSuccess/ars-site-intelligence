@@ -2,6 +2,8 @@ import {analyzePlateFrame,warmAlpr,stopAlpr} from './alpr-engine.mjs';
 import {PlateConsensus} from './alpr-core.mjs';
 const $=s=>document.querySelector(s);
 const cameraOnly=document.body?.dataset?.cameraOnly==='true';
+const autoMode=!cameraOnly&&new URLSearchParams(location.search).get('auto')==='1';
+let autoArmed=true,autoCount=0,autoPayloads=new Map(),autoBooted=false,autoRun=crypto.randomUUID(),autoPosting=false,autoTracks=new Set(),autoCooldown=new Map();
 $('#camera-view').innerHTML=`
 <div class="lab-intro"><span class="badge known-badge">PLATE DETECTION FIRST</span><p>Only detected plate crops are captured. Read live checks successive frames and selects a sharp reading for human review.</p></div>
 <div class="camera-grid"><section class="card camera-capture"><div class="card-heading"><div><h2>01 / Capture</h2><p id="camera-source">No camera active · microphone stays off</p></div><span class="badge simulated" id="camera-state">OFFLINE</span></div>
@@ -89,6 +91,7 @@ async function start(){
     say('Live video from '+label+'. If the preview is blank, choose another camera in the dropdown. Read live scans for plates; only plate crops are retained.');
     navigator.mediaDevices.enumerateDevices().then(devices=>{if(current===generation&&stream===next)listCameras(devices,selected,label);}).catch(()=>{});
     warmAlpr().catch(()=>{});
+    if(autoMode)beginScan(false);
   }catch(error){if(current===generation){
     stopStream();source=null;picture.hidden=true;$('#camera-state').textContent='NO CAMERA';$('#camera-source').textContent='Camera unavailable · no image is being read';
     const messages={NotAllowedError:'Camera permission was denied or blocked. Allow this site in your browser and retry.',NotFoundError:'The selected camera was not found. Reconnect it or choose another camera in the dropdown.',OverconstrainedError:'The selected camera is unavailable. Choose another camera in the dropdown.',NotReadableError:'The camera could not supply video. Close other apps using it, or select another camera and retry.',AbortError:'Camera startup was interrupted. Select the camera and retry.'};
@@ -127,6 +130,18 @@ function present(result,confirmed,kind){
   $('#ocr-attempts').textContent='Detector score: '+result.box.confidence.toFixed(3)+'\nCharacter scores: '+reading.charConfidence.map(p=>p.toFixed(3)).join(', ')+'\nEnd-of-plate score: '+(reading.terminationConfidence===null?'no padding slot':reading.terminationConfidence.toFixed(3))+'\nModel tokens (underscore = padding): '+reading.raw+'\nInference: '+Math.round(result.elapsedMs)+' ms';
   $('#ocr-candidates').textContent=confirmed?'Check every character against this plate crop before saving.':reading.uncertainEnding?'The final character may be missing. Keep the whole plate inside the guide and reframe, or correct it after checking the crop.':'Uncertain characters. Reframe or correct them manually.';controls();
 }
+async function saveAutomatic(result,decision){
+  if(!autoMode||autoPosting||autoTracks.has(decision.trackId)||result.reading.confidence<.97||result.reading.minimum<.8||result.box.confidence<.8||result.reading.uncertainEnding)return;
+  const plate=result.reading.candidate;if((autoCooldown.get(plate)||0)>Date.now())return;
+  autoPosting=true;autoTracks.add(decision.trackId);
+  const payloadKey=autoRun+'-'+decision.trackId;
+  const payload=autoPayloads.get(payloadKey)||{automatic:true,reviewed:false,eventId:'auto-'+autoRun+'-'+decision.trackId,plate,recognizedPlate:plate,ocrText:plate,confidence:result.reading.confidence,occurredAt:result.capturedAt,direction:$('#camera-direction').value};autoPayloads.set(payloadKey,payload);
+  try{
+    const response=await fetch('/api/auto/events',{method:'POST',headers:{'Content-Type':'application/json','X-ARS-Request':'dashboard'},body:JSON.stringify(payload)}),data=await response.json();if(!response.ok)throw new Error(data.error);
+    autoCooldown.set(plate,Date.now()+30000);if(!data.duplicate)autoCount++;$('#auto-summary').textContent='Automatic events saved this session: '+autoCount+' · last plate '+plate+' · UNREVIEWED';$('#camera-result').textContent=(data.duplicate?'Already recorded ':'Automatically saved ')+plate+' · UNREVIEWED · '+payload.direction+'.';document.dispatchEvent(new CustomEvent('ars:event-saved'));
+  }catch(error){$('#camera-result').textContent='Automatic save failed: '+error.message+' Pause and retry after checking the connection.';autoTracks.delete(decision.trackId);autoCooldown.set(plate,Date.now()+5000);}
+  finally{autoPosting=false;}
+}
 function overlay(box,width,height,confirmed=false){
   if(!box){detectionBox.hidden=true;return;}detectionBox.hidden=false;detectionBox.classList.toggle('confirmed',confirmed);
   detectionBox.style.left=(region.x+box.x/width*region.w)*100+'%';detectionBox.style.top=(region.y+box.y/height*region.h)*100+'%';
@@ -157,11 +172,11 @@ async function analyze(current,kind){
   const key=result.reading.candidate,score=result.quality.score*result.reading.confidence,previous=best.get(key);
   if(key&&(!previous||score>previous.score))best.set(key,{result,score});
   if(best.size>4)best.delete(best.keys().next().value);
-  if(decision.confirmed){present(best.get(decision.candidate)?.result||result,true,kind);overlay(result.box,Math.round(region.w*width),Math.round(region.h*height),true);$('#detection-status').textContent='Plate confirmed across '+decision.observations+' frames';say('Plate read across successive frames. Pause scanning to review or correct it. Nothing is saved automatically.');return true;}
+  if(decision.confirmed){const chosen=best.get(decision.candidate)?.result||result;present(chosen,true,kind);if(autoMode)saveAutomatic(chosen,decision);overlay(result.box,Math.round(region.w*width),Math.round(region.h*height),true);$('#detection-status').textContent='Plate confirmed across '+decision.observations+' frames';say('Plate read across successive frames. Pause scanning to review or correct it. Nothing is saved automatically.');return true;}
   say(decision.reason+' · '+decision.observations+'/3 matching observations.');return false;
 }
 async function beginScan(single=false){
-  if(busy||!source)return;pause();const current=generation,kind=source;mode=single?'single':'live';busy=true;clearCapture();tracker.reset();best.clear();lastDetected=null;trackId=0;controls();
+  if(busy||!source)return;pause();autoRun=crypto.randomUUID();autoTracks.clear();autoPayloads.clear();const current=generation,kind=source;mode=single?'single':'live';busy=true;clearCapture();tracker.reset();best.clear();lastDetected=null;trackId=0;controls();
   say('Loading on-device plate detector and recognizer…');
   try{await warmAlpr();if(current!==generation||mode==='idle'){busy=false;controls();return;}}catch(error){if(current===generation){pause();busy=false;say('Detection unavailable: '+error.message+' No unrestricted OCR fallback is used.');controls();}return;}
   let attempts=0;const started=performance.now();busy=false;
@@ -174,11 +189,11 @@ async function beginScan(single=false){
   };
   await tick();
 }
-$('#camera-start').addEventListener('click',start);
-$('#camera-stop').addEventListener('click',()=>{const cancelled=connecting;stopStream({retain:true});say(cancelled?'Camera request cancelled. Choose a camera and start again.':'Camera stopped. Only the last detected plate crop is retained for review.');});
+$('#camera-start').addEventListener('click',()=>{autoArmed=true;start();});
+$('#camera-stop').addEventListener('click',()=>{autoArmed=false;const cancelled=connecting;stopStream({retain:true});say(cancelled?'Camera request cancelled. Choose a camera and start again.':'Camera stopped. Only the last detected plate crop is retained for review.');});
 $('#camera-device').addEventListener('change',()=>{rememberCamera($('#camera-device').value);if(stream)start();});
 $('#camera-read').addEventListener('click',()=>beginScan(true));
-$('#camera-live').addEventListener('click',()=>{if(mode!=='idle'){pause();if(!capture&&lastDetected)present(best.get(lastDetected.reading.candidate)?.result||lastDetected,false,'webcam');say('Scanning paused. Review the last detected plate crop.');}else beginScan(false);});
+$('#camera-live').addEventListener('click',()=>{if(mode!=='idle'){if(autoMode)autoArmed=false;pause();if(!capture&&lastDetected)present(best.get(lastDetected.reading.candidate)?.result||lastDetected,false,'webcam');say('Scanning paused. Review the last detected plate crop.');}else{autoArmed=true;beginScan(false);}});
 $('#camera-sample').addEventListener('click',()=>loadImage('/sample-plate.svg','sample'));
 $('#camera-file').addEventListener('change',event=>{const file=event.target.files[0];if(!file)return;if(file.size>12*1024*1024){say('Choose an image smaller than 12 MB.');return;}loadImage(URL.createObjectURL(file),'image');});
 $('#crop-reset').addEventListener('click',()=>{region=source==='webcam'?{x:.1,y:.15,w:.8,h:.7}:{x:0,y:0,w:1,h:1};tracker.reset();best.clear();clearCapture();zone();});
@@ -210,3 +225,18 @@ zone();controls();
 const remembered=preferredCamera();
 if(remembered)listCameras([],remembered,'Previously selected camera');
 navigator.mediaDevices?.enumerateDevices?.().then(devices=>{if(!stream&&!connecting)listCameras(devices,$('#camera-device').value);}).catch(()=>{});
+
+if(autoMode){
+  document.querySelector('.lab-intro p').textContent='Automatic pilot: camera and scanning start after sign-in/permission. Stable, clear plates save automatically as UNREVIEWED. Entry is the fixed pilot direction; one event per tracked appearance with a 30-second plate cooldown.';
+  $('#camera-result').insertAdjacentHTML('beforebegin','<p id="auto-summary" class="saved-result" role="status">Automatic pilot ready · no events saved in this session yet.</p>');
+  document.querySelector('.camera-review .card-heading p').textContent='Stable plate readings save automatically as unreviewed events.';
+  document.querySelector('.lab-footnotes article:first-child p').textContent='Only plate text and metadata are stored. Automatic events are unreviewed. Detected plate crops stay on this device.';
+  $('#camera-start').textContent='Restart camera';
+  $('#camera-save-form').hidden=true;$('#camera-read').hidden=true;document.querySelector('.camera-examples').hidden=true;
+  $('#camera-live').textContent='Pause scanning';
+  const boot=()=>{if(autoBooted||!['admin','operator'].includes(document.body.dataset.role))return;autoBooted=true;start();};
+  document.addEventListener('ars:authenticated',boot);
+  if(document.body.dataset.role)boot();
+  const resume=()=>{if(autoBooted&&autoArmed&&!document.hidden&&!$('#camera-view').hidden&&!stream&&!connecting)start();};
+  document.addEventListener('visibilitychange',resume);document.addEventListener('ars:page',resume);
+}
